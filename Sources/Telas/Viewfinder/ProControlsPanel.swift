@@ -51,7 +51,7 @@ struct ProControlsPanel: View {
                 config.nivelAtivado.toggle(); aoAlterarConfig()
             }
             Spacer(minLength: 0)
-            botaoAuto  // "Restaurar valores" -> volta pro automático (v1.1)
+            botaoAuto  // "Restaurar" -> volta tudo pro automático (v1.1)
         }
     }
 
@@ -91,16 +91,19 @@ struct ProControlsPanel: View {
         ProSlider(
             titulo: L("pro_iso"),
             valorTexto: "\(Int(camera.isoAtual))",
-            progresso: norm(camera.isoAtual, camera.isoRange)
-        ) { p in camera.definirISO(valor(p, camera.isoRange)) }
+            progresso: normLog(Double(camera.isoAtual), camera.isoRange)
+        ) { p in camera.definirISO(Float(valorLog(p, camera.isoRange).rounded())) }
     }
 
     private var sliderObturador: some View {
         ProSlider(
             titulo: L("pro_shutter"),
             valorTexto: textoObturador(camera.duracaoObturadorAtual),
-            progresso: normD(camera.duracaoObturadorAtual, camera.duracaoObturadorRange)
-        ) { p in camera.definirObturador(valorD(p, camera.duracaoObturadorRange)) }
+            progresso: progressoObturador(camera.duracaoObturadorAtual)
+        ) { p in
+            let s = obturadorPara(p)
+            if abs(s - camera.duracaoObturadorAtual) > s * 0.01 { camera.definirObturador(s) }
+        }
     }
 
     private var sliderExposicao: some View {
@@ -144,12 +147,36 @@ struct ProControlsPanel: View {
     private func valor(_ p: Double, _ r: ClosedRange<Float>) -> Float {
         r.lowerBound + Float(p) * (r.upperBound - r.lowerBound)
     }
-    private func normD(_ v: Double, _ r: ClosedRange<Double>) -> Double {
-        guard r.upperBound > r.lowerBound else { return 0 }
-        return (v - r.lowerBound) / (r.upperBound - r.lowerBound)
+    // ISO em escala logarítmica (cada stop ocupa o mesmo espaço na régua).
+    private func normLog(_ v: Double, _ r: ClosedRange<Float>) -> Double {
+        let lo = log(Double(r.lowerBound)), hi = log(Double(r.upperBound))
+        guard hi > lo, v > 0 else { return 0 }
+        return (log(v) - lo) / (hi - lo)
     }
-    private func valorD(_ p: Double, _ r: ClosedRange<Double>) -> Double {
-        r.lowerBound + p * (r.upperBound - r.lowerBound)
+    private func valorLog(_ p: Double, _ r: ClosedRange<Float>) -> Double {
+        let lo = log(Double(r.lowerBound)), hi = log(Double(r.upperBound))
+        return exp(lo + p * (hi - lo))
+    }
+
+    // Obturador em velocidades padrão de câmera (1/3 de stop), do mais rápido ao mais lento —
+    // a régua antes era linear em segundos e 1/30–1/250 tomava quase tudo (1/500 era inalcançável).
+    private static let velocidadesPadrao: [Double] =
+        [8000, 6400, 5000, 4000, 3200, 2500, 2000, 1600, 1250, 1000, 800, 640, 500, 400, 320,
+         250, 200, 160, 125, 100, 80, 60, 50, 40, 30].map { 1.0 / $0 }
+    private var velocidades: [Double] {
+        let r = camera.duracaoObturadorRange
+        let v = Self.velocidadesPadrao.filter { $0 >= r.lowerBound * 0.999 && $0 <= r.upperBound * 1.001 }
+        return v.isEmpty ? [r.upperBound] : v
+    }
+    private func obturadorPara(_ p: Double) -> Double {
+        let v = velocidades
+        return v[min(max(Int((p * Double(v.count - 1)).rounded()), 0), v.count - 1)]
+    }
+    private func progressoObturador(_ s: Double) -> Double {
+        let v = velocidades
+        guard v.count > 1, s > 0 else { return 0 }
+        let i = v.indices.min(by: { abs(log(v[$0]) - log(s)) < abs(log(v[$1]) - log(s)) }) ?? 0
+        return Double(i) / Double(v.count - 1)
     }
 
     // "1/250s" para frações; "0,5s" para longas.

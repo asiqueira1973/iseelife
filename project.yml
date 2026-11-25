@@ -18,8 +18,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: XGZW6Y6K25          # team de assinatura reaproveitado (spec 4)
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.4.0"            # 1.4 = foto respeita a orientacao do aparelho (preview segue em retrato)
-    CURRENT_PROJECT_VERSION: "15"         # build 15: so a foto segue a orientacao do aparelho (UI de volta em retrato)
+    MARKETING_VERSION: "1.4.0"            # 1.4 = foto respeita a orientacao do aparelho + focais do Rua calibradas pelo FOV real
+    CURRENT_PROJECT_VERSION: "16"         # build 16: focal 28/35/40 pelo videoFieldOfView, equivalência pelo lado longo 3:2
     CODE_SIGN_STYLE: Automatic
     # #Predicate/consultas SwiftData geram warnings de concorrência (código da Apple);
     # mantém em minimal, mesmo racional dos outros apps.

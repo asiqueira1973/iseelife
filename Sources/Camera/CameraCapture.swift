@@ -62,15 +62,36 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
     //    computacional da Apple; toca o som do obturador do sistema).
     // Em ambos, a MESMA receita ativa é aplicada antes de gerar o JPEG final.
     func capturarFotoJPEG(silencioso: Bool, completion: @escaping (Data?) -> Void) {
+        // Lido no instante do disparo (main): Rua em 3:2 corta; Pro e Rua 4:3 não.
+        let tresPorDois = cortar3x2
         if silencioso {
-            capturarPorFrameGrab(completion: completion)
+            capturarPorFrameGrab(tresPorDois: tresPorDois, completion: completion)
         } else {
-            capturarPorPhotoOutput(completion: completion)
+            capturarPorPhotoOutput(tresPorDois: tresPorDois, completion: completion)
+        }
+    }
+
+    // Corte central para 3:2 mantendo o LADO LONGO (a focal equivalente é calibrada nele). Vale
+    // para retrato e paisagem: corta sempre o lado curto. 4032x3024 -> 4032x2688.
+    static func cortarPara3x2(_ img: CIImage) -> CIImage {
+        let e = img.extent
+        if e.width >= e.height {
+            let h = (e.width * 2 / 3).rounded()
+            guard h < e.height else { return img }
+            let y = e.minY + ((e.height - h) / 2).rounded()
+            return img.cropped(to: CGRect(x: e.minX, y: y, width: e.width, height: h))
+                .transformed(by: CGAffineTransform(translationX: -e.minX, y: -y))
+        } else {
+            let w = (e.height * 2 / 3).rounded()
+            guard w < e.width else { return img }
+            let x = e.minX + ((e.width - w) / 2).rounded()
+            return img.cropped(to: CGRect(x: x, y: e.minY, width: w, height: e.height))
+                .transformed(by: CGAffineTransform(translationX: -x, y: -e.minY))
         }
     }
 
     // Captura silenciosa a partir do último frame cru do vídeo.
-    private func capturarPorFrameGrab(completion: @escaping (Data?) -> Void) {
+    private func capturarPorFrameGrab(tresPorDois: Bool, completion: @escaping (Data?) -> Void) {
         videoQueue.async { [weak self] in
             guard let self else { completion(nil); return }
             self.frameLock.lock()
@@ -96,7 +117,8 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
             // Corrige a orientação do ARQUIVO: o frame vem no ângulo de preview; aplica a diferença
             // (captura − preview) p/ salvar "nível de horizonte" (paisagem quando o telefone está
             // na horizontal), sem a rotação dupla que apareceria no preview.
-            let orientada = self.rotacionarFrame(base, grausCW: self.deltaSilencioso)
+            var orientada = self.rotacionarFrame(base, grausCW: self.deltaSilencioso)
+            if tresPorDois { orientada = Self.cortarPara3x2(orientada) }
             let filtrada = self.pipeline.apply(self.receitaAtivaValores, to: orientada)
             let data = self.codificarJPEG(filtrada)
             DispatchQueue.main.async { completion(data) }
@@ -104,14 +126,14 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     // Captura nítida via AVCapturePhotoOutput; a receita é aplicada no delegate.
-    private func capturarPorPhotoOutput(completion: @escaping (Data?) -> Void) {
+    private func capturarPorPhotoOutput(tresPorDois: Bool, completion: @escaping (Data?) -> Void) {
         let settings = AVCapturePhotoSettings()
         settings.photoQualityPrioritization = .quality
         // Casa a resolução máxima do output (senão, com .inputPriority, a foto pode sair reduzida).
         if #available(iOS 16.0, *) {
             settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
         }
-        let delegate = PhotoCaptureDelegate(pipeline: pipeline, receita: receitaAtivaValores,
+        let delegate = PhotoCaptureDelegate(pipeline: pipeline, receita: receitaAtivaValores, tresPorDois: tresPorDois,
                                             codificar: { [weak self] img in self?.codificarJPEG(img) }) { [weak self] data in
             self?.photoDelegate = nil
             DispatchQueue.main.async { completion(data) }
@@ -147,13 +169,15 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
 final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
     private let pipeline: RecipePipeline
     private let receita: RecipeValues
+    private let tresPorDois: Bool
     private let codificar: (CIImage) -> Data?
     private let completion: (Data?) -> Void
 
-    init(pipeline: RecipePipeline, receita: RecipeValues,
+    init(pipeline: RecipePipeline, receita: RecipeValues, tresPorDois: Bool,
          codificar: @escaping (CIImage) -> Data?, completion: @escaping (Data?) -> Void) {
         self.pipeline = pipeline
         self.receita = receita
+        self.tresPorDois = tresPorDois
         self.codificar = codificar
         self.completion = completion
     }
@@ -162,9 +186,10 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
                      didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         // applyOrientationProperty baca a orientação EXIF na imagem (evita foto deitada).
         guard error == nil, let dados = photo.fileDataRepresentation(),
-              let ci = CIImage(data: dados, options: [.applyOrientationProperty: true]) else {
+              var ci = CIImage(data: dados, options: [.applyOrientationProperty: true]) else {
             completion(nil); return
         }
+        if tresPorDois { ci = CameraSession.cortarPara3x2(ci) }
         let filtrada = pipeline.apply(receita, to: ci)
         completion(codificar(filtrada))
     }

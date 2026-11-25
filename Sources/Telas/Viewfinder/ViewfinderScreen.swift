@@ -28,14 +28,28 @@ struct ViewfinderScreen: View {
             ZStack {
                 Estilo.fundoVisor.ignoresSafeArea()
 
-                // Preview ao vivo + toque para travar foco/exposição (épico 8.1).
-                MetalCameraPreview(session: camera)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { local in
-                        let norm = CGPoint(x: local.x / geo.size.width, y: local.y / geo.size.height)
-                        vm.tocarPara(pontoNormalizado: norm, pontoView: local)
+                // Preview ao vivo NO QUADRO DA FOTO (3:2 ou 4:3), logo abaixo da barra superior —
+                // WYSIWYG: o visor mostra exatamente o que sai na foto (antes preenchia a tela e
+                // cortava ~38% das laterais). Grid acompanha o quadro. Toque trava foco (8.1).
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 52)
+                    GeometryReader { quadro in
+                        ZStack {
+                            MetalCameraPreview(session: camera)
+                            if config.gridAtivado { GridOverlay() }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { local in
+                            let norm = CGPoint(x: local.x / quadro.size.width, y: local.y / quadro.size.height)
+                            let naTela = CGPoint(x: local.x + quadro.frame(in: .named("visor")).minX,
+                                                 y: local.y + quadro.frame(in: .named("visor")).minY)
+                            vm.tocarPara(pontoNormalizado: norm, pontoView: naTela)
+                        }
                     }
+                    .aspectRatio(vm.aspectoVisor, contentMode: .fit)
+                    Spacer(minLength: 0)
+                }
+                .animation(.easeInOut(duration: 0.2), value: vm.aspectoVisor)
 
                 // Disparo pelos botões de volume (hardware), iOS 17.2+. Não dispara enquanto
                 // um sheet/paywall está aberto.
@@ -49,7 +63,6 @@ struct ViewfinderScreen: View {
                 }
 
                 // Sobreposições discretas (não contam como os 4 elementos de UI — seção 16).
-                if config.gridAtivado { GridOverlay().ignoresSafeArea() }
                 if config.nivelAtivado { LevelOverlay().ignoresSafeArea() }
 
                 // Indicador de foco travado (some após ~1s).
@@ -75,6 +88,7 @@ struct ViewfinderScreen: View {
                     Spacer(minLength: 0)
                 }
             }
+            .coordinateSpace(name: "visor")
             .animation(.easeInOut(duration: 0.15), value: vm.capturando)
             .animation(.easeInOut(duration: 0.2), value: vm.modo)
         }

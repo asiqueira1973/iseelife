@@ -31,7 +31,7 @@
 "pro_peaking" = "Peaking";
 "pro_grid" = "Grid";
 "pro_level" = "Level";
-"pro_auto" = "Auto";
+"pro_auto" = "Reset";
 "pro_hide_controls" = "Hide controls";
 "pro_show_controls" = "Show controls";
 
@@ -63,6 +63,8 @@
 "settings_bw_preview" = "B&W preview in Street Mode";
 "settings_capture" = "CAPTURE";
 "settings_silent" = "Silent shutter";
+"settings_rua_aspect" = "Photo format (Street Mode)";
+"settings_rua_aspect_hint" = "3:2 is the classic street-camera frame (Ricoh GR, Leica). 4:3 uses the full iPhone sensor. Pro Mode is always 4:3.";
 "settings_rua_shutter" = "Minimum shutter (Street Mode)";
 "settings_rua_shutter_hint" = "Fixed speed in Street Mode, with auto ISO. Faster freezes motion (and raises ISO in the dark).";
 "settings_purchase" = "PURCHASE";

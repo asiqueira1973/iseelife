@@ -28,12 +28,17 @@ final class CameraSession: NSObject, ObservableObject {
 
     // MARK: - Distância focal no Modo Rua (enhancement pós-spec)
     // Enquadramento por CROP do sensor na lente WIDE, ao estilo telêmetro de foco fixo: o
-    // fotógrafo escolhe 28 / 35 / 40 mm (equivalentes clássicos de rua). Convertido em
-    // videoZoomFactor sobre a focal nativa da wide (~26mm equiv. na maioria dos iPhones, incl.
-    // 13 mini). O crop vale para o preview E para a captura (WYSIWYG). Só no Modo Rua.
+    // fotógrafo escolhe 28 / 35 / 40 mm (equivalentes clássicos de rua). O zoom sai do campo de
+    // visão REAL do formato ativo (activeFormat.videoFieldOfView), não de uma focal nativa
+    // suposta — o formato de vídeo pode ser mais fechado que os "26mm" da ficha. Equivalência
+    // pelo LADO LONGO do quadro 3:2 de 35mm (36mm): o lado longo da nossa foto 4:3 cobre o mesmo
+    // que o de uma Ricoh GR/Leica na mesma focal (comparado com a GR III real). O crop vale para
+    // o preview E para a captura (WYSIWYG). Só no Modo Rua.
     static let focaisRuaMm = [28, 35, 40]
-    private let baseFocalMm: Double = 26.0
     @Published var focalRuaMm: Int = 28
+    // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
+    @Published var proporcaoRua3x2 = true
+    var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
 
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
@@ -236,7 +241,11 @@ final class CameraSession: NSObject, ObservableObject {
             let d = dims(f); return abs(Double(d.width) / Double(d.height) - 4.0 / 3.0) < 0.02
         }
         let pool = quatroTres.isEmpty ? candidatos : quatroTres
-        return pool.max(by: { area($0) < area($1) })
+        // Campo de visão primeiro (alguns formatos de vídeo cortam o sensor e "fecham" a lente —
+        // aí o 28mm do Rua não alcança), depois resolução. FOV arredondado p/ não trocar 12MP por
+        // um formato menor por causa de décimos de grau.
+        func fov(_ f: AVCaptureDevice.Format) -> Int { Int((f.videoFieldOfView * 2).rounded()) }
+        return pool.max(by: { (fov($0), area($0)) < (fov($1), area($1)) })
     }
 
     // Foto real (AVCapturePhotoOutput, silencioso OFF) na resolução máxima do formato ativo (12MP).
@@ -263,7 +272,7 @@ final class CameraSession: NSObject, ObservableObject {
         let mm = focalRuaMm
         videoQueue.async { [weak self] in
             guard let self, let device = self.currentDevice else { return }
-            let alvo: CGFloat = cropAtivo ? CGFloat(Double(mm) / self.baseFocalMm) : 1.0
+            let alvo: CGFloat = cropAtivo ? Self.fatorZoom(focalMm: mm, format: device.activeFormat) : 1.0
             let fator = min(max(alvo, 1.0), device.maxAvailableVideoZoomFactor)
             do {
                 try device.lockForConfiguration()
@@ -271,6 +280,16 @@ final class CameraSession: NSObject, ObservableObject {
                 device.unlockForConfiguration()
             } catch { /* mantém o zoom anterior */ }
         }
+    }
+
+    // tan(meio-ângulo nativo do lado longo) / tan(meio-ângulo alvo), com o alvo = lado longo de
+    // 36mm na focal pedida. < 1 (formato mais fechado que a focal) cai no 1.0 pelo clamp.
+    static func fatorZoom(focalMm: Int, format: AVCaptureDevice.Format) -> CGFloat {
+        let fovNativoGraus = Double(format.videoFieldOfView)
+        guard fovNativoGraus > 1 else { return CGFloat(Double(focalMm) / 26.0) }   // fallback antigo
+        let tanNativo = tan(fovNativoGraus * .pi / 360)
+        let tanAlvo = 18.0 / Double(focalMm)
+        return CGFloat(tanNativo / tanAlvo)
     }
 
     // UI (Modo Rua): escolhe a focal. Garante a lente wide (a focal é um crop da wide) e aplica.
@@ -333,7 +352,9 @@ final class CameraSession: NSObject, ObservableObject {
         modoProAtivo = ativo
         if ativo {
             pararShutterPriority()
-            retomarAutoContinuo()
+            // Pro sempre começa no automático limpo (EV zerado, sliders relidos) — ajustes de uma
+            // visita anterior ao Pro não "grudam".
+            restaurarAutomatico()
         } else {
             // Entrando no Rua: reseta foco/WB manuais do Pro pro automático (não deixa "grudar"),
             // e reestabelece a prioridade de obturador (exposição).

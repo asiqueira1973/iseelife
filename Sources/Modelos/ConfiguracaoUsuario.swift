@@ -60,9 +60,15 @@ final class ConfiguracaoUsuario {
 
     // focal_rua_mm — distância focal escolhida no Modo Rua (enhancement pós-spec). Enquadramento
     // por CROP do sensor na lente wide: 28 / 35 / 40 mm (equivalentes clássicos de fotografia de
-    // rua). Guarda a focal em mm; a CameraSession converte para videoZoomFactor sobre ~26mm nativo.
+    // rua). Guarda a focal em mm; a CameraSession converte para videoZoomFactor pelo FOV real da lente.
     // Default inline (28) para migração SwiftData aditiva e automática.
     var focalRuaMm: Int = 28
+
+    // proporcao_rua_3x2 — formato da foto no Modo Rua: true = 3:2 (quadro de 35mm, como Ricoh GR/
+    // Leica), false = 4:3 (quadro cheio do sensor). O 3:2 é um corte do lado curto do 4:3, com o
+    // mesmo lado longo (a focal continua equivalente). O Pro é sempre 4:3. Default inline (true)
+    // para migração SwiftData aditiva e automática.
+    var proporcaoRua3x2: Bool = true
 
     // cria a linha única com os defaults exatos da seção 7 / DBML.
     init(
@@ -80,7 +86,8 @@ final class ConfiguracaoUsuario {
         receitaAtivaID: UUID? = nil,
         ruaObturadorDenominador: Int? = nil,
         fotosGratisUsadas: Int = 0,
-        focalRuaMm: Int = 28
+        focalRuaMm: Int = 28,
+        proporcaoRua3x2: Bool = true
     ) {
         self.id = id
         self.idiomaPreferido = idiomaPreferido
@@ -97,5 +104,6 @@ final class ConfiguracaoUsuario {
         self.ruaObturadorDenominador = ruaObturadorDenominador
         self.fotosGratisUsadas = fotosGratisUsadas
         self.focalRuaMm = focalRuaMm
+        self.proporcaoRua3x2 = proporcaoRua3x2
     }
 }

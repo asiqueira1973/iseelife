@@ -57,6 +57,7 @@ final class ViewfinderViewModel: ObservableObject {
         camera.ruaShutterAlvoSegundos = 1.0 / Double(ruaObturadorDenominador)
         // Restaura a focal escolhida no Rua antes de iniciar (o crop é aplicado ao configurar a lente).
         camera.focalRuaMm = config.focalRuaMm
+        camera.proporcaoRua3x2 = config.proporcaoRua3x2
         camera.iniciar(lentePreferida: config.ultimaLenteUsada)
         camera.definirPreviewPB(config.previewPbAtivado)
         Task {
@@ -112,6 +113,12 @@ final class ViewfinderViewModel: ObservableObject {
         camera.definirFocalRua(mm)
         config.focalRuaMm = mm
         salvarConfig()
+    }
+
+    // Proporção do quadro no visor (largura/altura em RETRATO): Rua 3:2 -> 2:3; Rua 4:3 e Pro
+    // -> 3:4. O visor mostra exatamente o quadro da foto (WYSIWYG), não um corte da tela cheia.
+    var aspectoVisor: CGFloat {
+        (modo == .rua && camera.proporcaoRua3x2) ? 2.0 / 3.0 : 3.0 / 4.0
     }
 
     // Alterna para a próxima lente disponível (épico 8.3). Lembra a última usada.

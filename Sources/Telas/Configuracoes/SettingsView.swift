@@ -87,6 +87,17 @@ struct SettingsView: View {
         Section {
             toggle(L("settings_silent"), isOn: $config.obturadorSilencioso)
             VStack(alignment: .leading, spacing: 8) {
+                Text(L("settings_rua_aspect")).foregroundStyle(.white)
+                Picker("", selection: bindingProporcaoRua) {
+                    Text("3:2").tag(true)
+                    Text("4:3").tag(false)
+                }
+                .pickerStyle(.segmented)
+                Text(L("settings_rua_aspect_hint"))
+                    .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
+            }
+            .padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 8) {
                 Text(L("settings_rua_shutter")).foregroundStyle(.white)
                 Picker("", selection: bindingObturadorRua) {
                     Text("1/250").tag(250)
@@ -102,6 +113,18 @@ struct SettingsView: View {
             Text(L("settings_capture"))
         }
         .listRowBackground(Estilo.painel)
+    }
+
+    // Formato da foto no Rua (3:2 ou 4:3) — reflete no visor e na captura na hora.
+    private var bindingProporcaoRua: Binding<Bool> {
+        Binding(
+            get: { config.proporcaoRua3x2 },
+            set: { novo in
+                config.proporcaoRua3x2 = novo
+                aoAlterar()
+                camera.proporcaoRua3x2 = novo
+            }
+        )
     }
 
     // Escreve o denominador e reaplica na câmera (prioridade de obturador do Rua).

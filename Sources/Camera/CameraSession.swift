@@ -39,6 +39,10 @@ final class CameraSession: NSObject, ObservableObject {
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
+    // Resolução da foto (config resolucao_48mp): false = 24MP (padrão, como a câmera nativa);
+    // true = 48MP. `suporta48MP` diz se a lente atual oferece (a opção só aparece nesse caso).
+    @Published var resolucao48MP = false
+    @Published private(set) var suporta48MP = false
 
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
@@ -249,18 +253,26 @@ final class CameraSession: NSObject, ObservableObject {
     }
 
     // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
-    // maximizava sozinho). Em sensores de 48MP prefere 24MP (o padrão da câmera nativa: detalhe
-    // de sobra sem o peso de um JPEG de 48MP no pipeline da receita); sem 24MP, usa o máximo.
-    // 13 mini: 12MP. iPhone 15+/16e/17e: 24MP.
+    // maximizava sozinho). Em sensores de 48MP o padrão é 24MP (como a câmera nativa: detalhe de
+    // sobra, disparo rápido, JPEG leve no pipeline da receita); 48MP só se o usuário ligar
+    // (`resolucao48MP`). Sem 24MP no formato, usa o máximo. 13 mini: 12MP. iPhone 15+/16e/17e: 24/48MP.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
         guard session.outputs.contains(photoOutput) else { return }
         func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
         let dims = device.activeFormat.supportedMaxPhotoDimensions
+        guard let maximo = dims.max(by: { area($0) < area($1) }) else { return }
+        suporta48MP = area(maximo) > 40_000_000
         let vinteQuatro = dims.first { (20_000_000...26_000_000).contains(area($0)) }
-        guard let alvo = vinteQuatro ?? dims.max(by: { area($0) < area($1) }) else { return }
+        let alvo = (suporta48MP && resolucao48MP) ? maximo : (vinteQuatro ?? maximo)
         photoOutput.maxPhotoDimensions = alvo
+    }
+
+    // UI (Configurações): liga/desliga os 48MP e reaplica na hora.
+    func definirResolucao48MP(_ ligado: Bool) {
+        resolucao48MP = ligado
+        aplicarMaxPhotoDimensions()
     }
 
     // MARK: - Zoom / distância focal (Rua)

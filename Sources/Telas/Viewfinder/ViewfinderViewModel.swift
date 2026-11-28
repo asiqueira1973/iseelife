@@ -58,6 +58,7 @@ final class ViewfinderViewModel: ObservableObject {
         // Restaura a focal escolhida no Rua antes de iniciar (o crop é aplicado ao configurar a lente).
         camera.focalRuaMm = config.focalRuaMm
         camera.proporcaoRua3x2 = config.proporcaoRua3x2
+        camera.resolucao48MP = config.resolucao48MP
         camera.iniciar(lentePreferida: config.ultimaLenteUsada)
         camera.definirPreviewPB(config.previewPbAtivado)
         Task {

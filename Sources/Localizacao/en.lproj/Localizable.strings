@@ -87,3 +87,5 @@
 
 /* Free photos remaining indicator before the paywall (rule 11.4) */
 "gratis_restantes" = "%d free photos";
+"settings_48mp" = "Maximum resolution (48 MP)";
+"settings_48mp_hint" = "Off, photos are 24 MP, like the iPhone camera. On, 48 MP: more detail in good light, but ~3x larger files and slower shutter.";

@@ -97,6 +97,16 @@ struct SettingsView: View {
                     .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
             }
             .padding(.vertical, 4)
+            if camera.suporta48MP {
+                VStack(alignment: .leading, spacing: 8) {
+                    toggle(L("settings_48mp"), isOn: $config.resolucao48MP) {
+                        camera.definirResolucao48MP(config.resolucao48MP)
+                    }
+                    Text(L("settings_48mp_hint"))
+                        .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
+                }
+                .padding(.vertical, 4)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("settings_rua_shutter")).foregroundStyle(.white)
                 Picker("", selection: bindingObturadorRua) {

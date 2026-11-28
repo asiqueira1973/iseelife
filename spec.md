@@ -477,8 +477,8 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
    iOS 18+ (onde `isShutterSoundSuppressionSupported`), o silencioso usa `AVCapturePhotoOutput`
    com `isShutterSoundSuppressionEnabled` (resolução cheia); no iOS 17 ou em país que exige o som
    (Japão), cai no **frame-grab** do vídeo (12MP). OFF = `AVCapturePhotoOutput` com som.
-   **Resolução da foto:** 24MP quando o sensor oferece (48MP: iPhone 15+/16e/17e), senão o máximo
-   (12MP no 13 mini). O corte **3:2/4:3 do Rua** (`proporcaoRua3x2`) vale nos dois caminhos.
+   **Resolução da foto:** 24MP por padrão quando o sensor oferece (48MP: iPhone 15+/16e/17e), senão
+   o máximo (12MP no 13 mini); 48MP só se o usuário ligar `resolucao_48mp`. O corte **3:2/4:3 do Rua** (`proporcaoRua3x2`) vale nos dois caminhos.
 5. **Modo Rua usa prioridade de obturador** (obturador fixo + ISO auto, loop em `CameraSession`),
    não exposição totalmente automática como dizia a seção 3 original.
 6. **O projeto Xcode é gerado por XcodeGen** (`project.yml` é a fonte; o `.xcodeproj` é derivado e
@@ -516,6 +516,8 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
 ### v1.4.2 — resolução cheia (pós iPhone 17e)
 - Foto no **limite de MP do aparelho**: 24MP nos sensores de 48MP (antes travava em 12MP — no 17e
   o 3:2 saía com 10MP; agora ~21MP), inclusive no obturador **silencioso** (iOS 18+).
+- Configurações › Captura: **"Resolução máxima (48 MP)"**, desligada por padrão; só aparece em
+  aparelho com sensor de 48MP. Campo novo `configuracao_usuario.resolucao_48mp` (bool, default false).
 - JPEG final leva o **EXIF da câmera** (modelo, lente, ISO, obturador) — a Fotos mostrava
   "No camera information".
 

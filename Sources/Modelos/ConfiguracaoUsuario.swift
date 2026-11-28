@@ -70,6 +70,11 @@ final class ConfiguracaoUsuario {
     // para migração SwiftData aditiva e automática.
     var proporcaoRua3x2: Bool = true
 
+    // resolucao_48mp — foto em 48MP nos sensores que oferecem (false = 24MP, padrão como a câmera
+    // nativa). 48MP = arquivo ~3x maior e disparo mais lento. Default inline (false) para migração
+    // SwiftData aditiva e automática.
+    var resolucao48MP: Bool = false
+
     // cria a linha única com os defaults exatos da seção 7 / DBML.
     init(
         id: UUID = UUID(),
@@ -87,7 +92,8 @@ final class ConfiguracaoUsuario {
         ruaObturadorDenominador: Int? = nil,
         fotosGratisUsadas: Int = 0,
         focalRuaMm: Int = 28,
-        proporcaoRua3x2: Bool = true
+        proporcaoRua3x2: Bool = true,
+        resolucao48MP: Bool = false
     ) {
         self.id = id
         self.idiomaPreferido = idiomaPreferido
@@ -105,5 +111,6 @@ final class ConfiguracaoUsuario {
         self.fotosGratisUsadas = fotosGratisUsadas
         self.focalRuaMm = focalRuaMm
         self.proporcaoRua3x2 = proporcaoRua3x2
+        self.resolucao48MP = resolucao48MP
     }
 }

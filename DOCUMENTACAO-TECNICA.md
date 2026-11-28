@@ -271,6 +271,10 @@ funciona sem esse atalho.
      vídeo sob preset `.photo`.
    - **OFF:** `AVCapturePhotoOutput` (`photoQualityPrioritization = .quality`) — nítido, com
      estabilização e fotografia computacional da Apple; toca o som do obturador.
+   **1.4.2:** no iOS 18+ o ON também usa `AVCapturePhotoOutput`, com
+   `isShutterSoundSuppressionEnabled` (quando `isShutterSoundSuppressionSupported`; frame-grab é o
+   fallback). `aplicarMaxPhotoDimensions` escolhe 24MP se o formato oferecer, senão o máximo. O
+   delegate copia `photo.metadata` (orientação=1, dimensões do arquivo final) p/ o JPEG.
    Em ambos, a mesma receita é aplicada antes do JPEG. O disparo acontece no **touch-down** do
    botão (`ShutterButton`), pegando o quadro antes do tremor do clique — correção do motion blur
    observado no device.

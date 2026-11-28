@@ -473,8 +473,12 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
 3. **Migração SwiftData é aditiva**: campos novos em `receita`/`configuracao_usuario` precisam de
    **default inline no `@Model`** (enum: valor totalmente qualificado). **Não** trocar o tipo de
    um campo existente (ex.: Int→Double) sem plano de migração — quebra o launch de quem atualiza.
-4. **Captura é frame-grab silencioso por padrão** (não `AVCapturePhotoOutput`); o disparo é no
-   **touch-down** do botão. `AVCapturePhotoOutput` só quando `obturador_silencioso` = OFF.
+4. **Captura silenciosa por padrão; o disparo é no touch-down** do botão. Desde a 1.4.2: no
+   iOS 18+ (onde `isShutterSoundSuppressionSupported`), o silencioso usa `AVCapturePhotoOutput`
+   com `isShutterSoundSuppressionEnabled` (resolução cheia); no iOS 17 ou em país que exige o som
+   (Japão), cai no **frame-grab** do vídeo (12MP). OFF = `AVCapturePhotoOutput` com som.
+   **Resolução da foto:** 24MP quando o sensor oferece (48MP: iPhone 15+/16e/17e), senão o máximo
+   (12MP no 13 mini). O corte **3:2/4:3 do Rua** (`proporcaoRua3x2`) vale nos dois caminhos.
 5. **Modo Rua usa prioridade de obturador** (obturador fixo + ISO auto, loop em `CameraSession`),
    não exposição totalmente automática como dizia a seção 3 original.
 6. **O projeto Xcode é gerado por XcodeGen** (`project.yml` é a fonte; o `.xcodeproj` é derivado e
@@ -508,6 +512,12 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
   terceiro; 400/800 = ISO. Vão pro TestFlight; se aprovarem visualmente, sobem à produção e depois
   entram no Android; se não, saem do catálogo (`sincronizarCatalogo` deleta as removidas). Sem campo
   no modelo para Dynamic Range/Noise Reduction — aproximação pela curva de tom e grão.
+
+### v1.4.2 — resolução cheia (pós iPhone 17e)
+- Foto no **limite de MP do aparelho**: 24MP nos sensores de 48MP (antes travava em 12MP — no 17e
+  o 3:2 saía com 10MP; agora ~21MP), inclusive no obturador **silencioso** (iOS 18+).
+- JPEG final leva o **EXIF da câmera** (modelo, lente, ISO, obturador) — a Fotos mostrava
+  "No camera information".
 
 ### Backlog (futuro, não crítico)
 - App Shortcut "Disparar" (AppShortcutsProvider). · Control nativo da Tela de Bloqueio (target

@@ -248,16 +248,19 @@ final class CameraSession: NSObject, ObservableObject {
         return pool.max(by: { (fov($0), area($0)) < (fov($1), area($1)) })
     }
 
-    // Foto real (AVCapturePhotoOutput, silencioso OFF) na resolução máxima do formato ativo (12MP).
-    // Necessário com .inputPriority (o .photo maximizava sozinho).
+    // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
+    // maximizava sozinho). Em sensores de 48MP prefere 24MP (o padrão da câmera nativa: detalhe
+    // de sobra sem o peso de um JPEG de 48MP no pipeline da receita); sem 24MP, usa o máximo.
+    // 13 mini: 12MP. iPhone 15+/16e/17e: 24MP.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
         guard session.outputs.contains(photoOutput) else { return }
+        func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
         let dims = device.activeFormat.supportedMaxPhotoDimensions
-        guard let maxDim = dims.max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) })
-        else { return }
-        photoOutput.maxPhotoDimensions = maxDim
+        let vinteQuatro = dims.first { (20_000_000...26_000_000).contains(area($0)) }
+        guard let alvo = vinteQuatro ?? dims.max(by: { area($0) < area($1) }) else { return }
+        photoOutput.maxPhotoDimensions = alvo
     }
 
     // MARK: - Zoom / distância focal (Rua)

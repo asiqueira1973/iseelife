@@ -39,6 +39,13 @@ final class CameraSession: NSObject, ObservableObject {
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
+    // Resolução da foto (config resolucao_maxima). Nada fixo: tudo vem do que a lente ativa
+    // informa em supportedMaxPhotoDimensions. `mpPadrao`/`mpMaximo` alimentam o texto da opção, e
+    // `temResolucaoMaxima` diz se há um modo de alta resolução acima do padrão (a opção só aparece aí).
+    @Published var resolucaoMaxima = false
+    @Published private(set) var temResolucaoMaxima = false
+    @Published private(set) var mpPadrao = 0
+    @Published private(set) var mpMaximo = 0
 
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
@@ -248,16 +255,36 @@ final class CameraSession: NSObject, ObservableObject {
         return pool.max(by: { (fov($0), area($0)) < (fov($1), area($1)) })
     }
 
-    // Foto real (AVCapturePhotoOutput, silencioso OFF) na resolução máxima do formato ativo (12MP).
-    // Necessário com .inputPriority (o .photo maximizava sozinho).
+    // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
+    // maximizava sozinho). Regra SEM números fixos, só com o que o aparelho declara:
+    //  - opções válidas = as de supportedMaxPhotoDimensions com pelo menos a resolução do formato
+    //    de vídeo ativo (descarta modos reduzidos);
+    //  - padrão = a MAIOR opção abaixo da máxima (o "modo normal" do sensor, como a câmera nativa
+    //    faz: ex. 24MP num sensor de 48MP); se só houver uma, ela mesma;
+    //  - máxima = a maior de todas, usada só se o usuário ligar `resolucaoMaxima`.
+    // Assim um sensor de 12, 16, 18, 24, 48 ou qualquer outro MP usa o que ele oferece.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
         guard session.outputs.contains(photoOutput) else { return }
-        let dims = device.activeFormat.supportedMaxPhotoDimensions
-        guard let maxDim = dims.max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) })
-        else { return }
-        photoOutput.maxPhotoDimensions = maxDim
+        func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
+        let video = area(CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription))
+        let todas = device.activeFormat.supportedMaxPhotoDimensions.sorted { area($0) < area($1) }
+        let validas = todas.filter { area($0) >= video }
+        let opcoes = validas.isEmpty ? todas : validas
+        guard let maxima = opcoes.last else { return }
+        let padrao = opcoes.count >= 2 ? opcoes[opcoes.count - 2] : maxima
+        func mp(_ d: CMVideoDimensions) -> Int { Int((Double(area(d)) / 1_000_000).rounded()) }
+        temResolucaoMaxima = area(maxima) > area(padrao)
+        mpPadrao = mp(padrao)
+        mpMaximo = mp(maxima)
+        photoOutput.maxPhotoDimensions = (temResolucaoMaxima && resolucaoMaxima) ? maxima : padrao
+    }
+
+    // UI (Configurações): liga/desliga a resolução máxima e reaplica na hora.
+    func definirResolucaoMaxima(_ ligado: Bool) {
+        resolucaoMaxima = ligado
+        aplicarMaxPhotoDimensions()
     }
 
     // MARK: - Zoom / distância focal (Rua)

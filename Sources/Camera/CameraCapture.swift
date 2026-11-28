@@ -10,6 +10,7 @@
 // sem filtro (regra 11.3): só o JPEG final é produzido.
 
 import AVFoundation
+import ImageIO
 import CoreImage
 import UIKit
 
@@ -65,9 +66,16 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
         // Lido no instante do disparo (main): Rua em 3:2 corta; Pro e Rua 4:3 não.
         let tresPorDois = cortar3x2
         if silencioso {
-            capturarPorFrameGrab(tresPorDois: tresPorDois, completion: completion)
+            // iOS 18+: a foto real pode sair SEM o som do obturador (onde a lei permite; no Japão,
+            // p.ex., não). Aí o silencioso também ganha resolução cheia (24MP nos sensores de 48MP)
+            // e a fotografia computacional da Apple. Sem suporte, cai no frame-grab (12MP).
+            if #available(iOS 18.0, *), photoOutput.isShutterSoundSuppressionSupported {
+                capturarPorPhotoOutput(tresPorDois: tresPorDois, semSom: true, completion: completion)
+            } else {
+                capturarPorFrameGrab(tresPorDois: tresPorDois, completion: completion)
+            }
         } else {
-            capturarPorPhotoOutput(tresPorDois: tresPorDois, completion: completion)
+            capturarPorPhotoOutput(tresPorDois: tresPorDois, semSom: false, completion: completion)
         }
     }
 
@@ -126,9 +134,12 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     // Captura nítida via AVCapturePhotoOutput; a receita é aplicada no delegate.
-    private func capturarPorPhotoOutput(tresPorDois: Bool, completion: @escaping (Data?) -> Void) {
+    private func capturarPorPhotoOutput(tresPorDois: Bool, semSom: Bool, completion: @escaping (Data?) -> Void) {
         let settings = AVCapturePhotoSettings()
         settings.photoQualityPrioritization = .quality
+        if semSom, #available(iOS 18.0, *) {
+            settings.isShutterSoundSuppressionEnabled = true
+        }
         // Casa a resolução máxima do output (senão, com .inputPriority, a foto pode sair reduzida).
         if #available(iOS 16.0, *) {
             settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
@@ -182,6 +193,23 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
         self.completion = completion
     }
 
+    static func metadadosFinais(_ original: [String: Any], extent: CGRect) -> [String: Any] {
+        var props = original
+        props[kCGImagePropertyOrientation as String] = 1
+        props[kCGImagePropertyPixelWidth as String] = Int(extent.width)
+        props[kCGImagePropertyPixelHeight as String] = Int(extent.height)
+        if var tiff = props[kCGImagePropertyTIFFDictionary as String] as? [String: Any] {
+            tiff[kCGImagePropertyTIFFOrientation as String] = 1
+            props[kCGImagePropertyTIFFDictionary as String] = tiff
+        }
+        if var exif = props[kCGImagePropertyExifDictionary as String] as? [String: Any] {
+            exif[kCGImagePropertyExifPixelXDimension as String] = Int(extent.width)
+            exif[kCGImagePropertyExifPixelYDimension as String] = Int(extent.height)
+            props[kCGImagePropertyExifDictionary as String] = exif
+        }
+        return props
+    }
+
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         // applyOrientationProperty baca a orientação EXIF na imagem (evita foto deitada).
@@ -191,6 +219,9 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
         }
         if tresPorDois { ci = CameraSession.cortarPara3x2(ci) }
         let filtrada = pipeline.apply(receita, to: ci)
-        completion(codificar(filtrada))
+        // Leva o EXIF/TIFF da Apple (modelo, lente, ISO, obturador) p/ o JPEG final — antes a Fotos
+        // mostrava "No camera information". A orientação já está aplicada nos pixels (vira 1) e as
+        // dimensões passam a ser as do arquivo final (após o corte 3:2).
+        completion(codificar(filtrada.settingProperties(Self.metadadosFinais(photo.metadata, extent: filtrada.extent))))
     }
 }

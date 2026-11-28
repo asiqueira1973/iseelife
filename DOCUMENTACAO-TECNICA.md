@@ -273,8 +273,9 @@ funciona sem esse atalho.
      estabilização e fotografia computacional da Apple; toca o som do obturador.
    **1.4.2:** no iOS 18+ o ON também usa `AVCapturePhotoOutput`, com
    `isShutterSoundSuppressionEnabled` (quando `isShutterSoundSuppressionSupported`; frame-grab é o
-   fallback). `aplicarMaxPhotoDimensions` escolhe 24MP se o formato oferecer, senão o máximo; 48MP só com
-   `resolucao48MP` ligado (toggle em Configurações, visível se `suporta48MP`). O
+   fallback). `aplicarMaxPhotoDimensions` não tem número fixo: das opções de `supportedMaxPhotoDimensions` ≥ o
+   formato de vídeo, padrão = penúltima (maior abaixo da máxima), máxima só com `resolucaoMaxima`
+   (toggle visível se `temResolucaoMaxima`; rótulos em MP lidos do aparelho). O
    delegate copia `photo.metadata` (orientação=1, dimensões do arquivo final) p/ o JPEG.
    Em ambos, a mesma receita é aplicada antes do JPEG. O disparo acontece no **touch-down** do
    botão (`ShutterButton`), pegando o quadro antes do tremor do clique — correção do motion blur

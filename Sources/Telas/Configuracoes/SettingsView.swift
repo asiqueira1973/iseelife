@@ -97,12 +97,12 @@ struct SettingsView: View {
                     .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
             }
             .padding(.vertical, 4)
-            if camera.suporta48MP {
+            if camera.temResolucaoMaxima {
                 VStack(alignment: .leading, spacing: 8) {
-                    toggle(L("settings_48mp"), isOn: $config.resolucao48MP) {
-                        camera.definirResolucao48MP(config.resolucao48MP)
+                    toggle(L("settings_max_res", camera.mpMaximo), isOn: $config.resolucaoMaxima) {
+                        camera.definirResolucaoMaxima(config.resolucaoMaxima)
                     }
-                    Text(L("settings_48mp_hint"))
+                    Text(L("settings_max_res_hint", camera.mpPadrao, camera.mpMaximo))
                         .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
                 }
                 .padding(.vertical, 4)

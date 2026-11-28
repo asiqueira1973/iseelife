@@ -39,10 +39,13 @@ final class CameraSession: NSObject, ObservableObject {
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
-    // Resolução da foto (config resolucao_48mp): false = 24MP (padrão, como a câmera nativa);
-    // true = 48MP. `suporta48MP` diz se a lente atual oferece (a opção só aparece nesse caso).
-    @Published var resolucao48MP = false
-    @Published private(set) var suporta48MP = false
+    // Resolução da foto (config resolucao_maxima). Nada fixo: tudo vem do que a lente ativa
+    // informa em supportedMaxPhotoDimensions. `mpPadrao`/`mpMaximo` alimentam o texto da opção, e
+    // `temResolucaoMaxima` diz se há um modo de alta resolução acima do padrão (a opção só aparece aí).
+    @Published var resolucaoMaxima = false
+    @Published private(set) var temResolucaoMaxima = false
+    @Published private(set) var mpPadrao = 0
+    @Published private(set) var mpMaximo = 0
 
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
@@ -253,25 +256,34 @@ final class CameraSession: NSObject, ObservableObject {
     }
 
     // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
-    // maximizava sozinho). Em sensores de 48MP o padrão é 24MP (como a câmera nativa: detalhe de
-    // sobra, disparo rápido, JPEG leve no pipeline da receita); 48MP só se o usuário ligar
-    // (`resolucao48MP`). Sem 24MP no formato, usa o máximo. 13 mini: 12MP. iPhone 15+/16e/17e: 24/48MP.
+    // maximizava sozinho). Regra SEM números fixos, só com o que o aparelho declara:
+    //  - opções válidas = as de supportedMaxPhotoDimensions com pelo menos a resolução do formato
+    //    de vídeo ativo (descarta modos reduzidos);
+    //  - padrão = a MAIOR opção abaixo da máxima (o "modo normal" do sensor, como a câmera nativa
+    //    faz: ex. 24MP num sensor de 48MP); se só houver uma, ela mesma;
+    //  - máxima = a maior de todas, usada só se o usuário ligar `resolucaoMaxima`.
+    // Assim um sensor de 12, 16, 18, 24, 48 ou qualquer outro MP usa o que ele oferece.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
         guard session.outputs.contains(photoOutput) else { return }
         func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
-        let dims = device.activeFormat.supportedMaxPhotoDimensions
-        guard let maximo = dims.max(by: { area($0) < area($1) }) else { return }
-        suporta48MP = area(maximo) > 40_000_000
-        let vinteQuatro = dims.first { (20_000_000...26_000_000).contains(area($0)) }
-        let alvo = (suporta48MP && resolucao48MP) ? maximo : (vinteQuatro ?? maximo)
-        photoOutput.maxPhotoDimensions = alvo
+        let video = area(CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription))
+        let todas = device.activeFormat.supportedMaxPhotoDimensions.sorted { area($0) < area($1) }
+        let validas = todas.filter { area($0) >= video }
+        let opcoes = validas.isEmpty ? todas : validas
+        guard let maxima = opcoes.last else { return }
+        let padrao = opcoes.count >= 2 ? opcoes[opcoes.count - 2] : maxima
+        func mp(_ d: CMVideoDimensions) -> Int { Int((Double(area(d)) / 1_000_000).rounded()) }
+        temResolucaoMaxima = area(maxima) > area(padrao)
+        mpPadrao = mp(padrao)
+        mpMaximo = mp(maxima)
+        photoOutput.maxPhotoDimensions = (temResolucaoMaxima && resolucaoMaxima) ? maxima : padrao
     }
 
-    // UI (Configurações): liga/desliga os 48MP e reaplica na hora.
-    func definirResolucao48MP(_ ligado: Bool) {
-        resolucao48MP = ligado
+    // UI (Configurações): liga/desliga a resolução máxima e reaplica na hora.
+    func definirResolucaoMaxima(_ ligado: Bool) {
+        resolucaoMaxima = ligado
         aplicarMaxPhotoDimensions()
     }
 

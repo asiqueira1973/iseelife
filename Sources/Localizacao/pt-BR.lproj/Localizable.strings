@@ -87,5 +87,5 @@
 
 /* Indicador de fotos grátis restantes antes do paywall (regra 11.4) */
 "gratis_restantes" = "%d fotos grátis";
-"settings_48mp" = "Resolução máxima (48 MP)";
-"settings_48mp_hint" = "Desligado, as fotos saem em 24 MP, como na câmera do iPhone. Ligado, em 48 MP: mais detalhe em boa luz, mas arquivos ~3x maiores e disparo mais lento.";
+"settings_max_res" = "Resolução máxima (%d MP)";
+"settings_max_res_hint" = "Desligado, as fotos saem em %d MP, como na câmera do iPhone. Ligado, em %d MP: mais detalhe em boa luz, mas arquivos bem maiores e disparo mais lento.";

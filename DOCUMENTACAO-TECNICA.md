@@ -273,9 +273,8 @@ funciona sem esse atalho.
      estabilização e fotografia computacional da Apple; toca o som do obturador.
    **1.4.2:** no iOS 18+ o ON também usa `AVCapturePhotoOutput`, com
    `isShutterSoundSuppressionEnabled` (quando `isShutterSoundSuppressionSupported`; frame-grab é o
-   fallback). `aplicarMaxPhotoDimensions` não tem número fixo: das opções de `supportedMaxPhotoDimensions` ≥ o
-   formato de vídeo, padrão = penúltima (maior abaixo da máxima), máxima só com `resolucaoMaxima`
-   (toggle visível se `temResolucaoMaxima`; rótulos em MP lidos do aparelho). O
+   fallback). `aplicarMaxPhotoDimensions` pede a resolução nativa do formato (sem número fixo); no 17e,
+   pedir 24MP resolvia em 12MP (`resolvedSettings.photoDimensions`), igual ao app Moment. O
    delegate copia `photo.metadata` (orientação=1, dimensões do arquivo final) p/ o JPEG.
    **1.4.2 b18:** focal do Rua = recorte central na imagem (`CameraSession.cortarCentro` com
    `fatorCropFocal`), câmera sempre em `videoZoomFactor` 1 — zoom > 1x derruba o photoOutput p/ 12MP.

@@ -22,7 +22,6 @@ struct SettingsView: View {
                 secaoVisor
                 secaoCaptura
                 secaoCompra
-                secaoDiagnostico
                 secaoRodape
             }
             .scrollContentBackground(.hidden)
@@ -98,16 +97,6 @@ struct SettingsView: View {
                     .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
             }
             .padding(.vertical, 4)
-            if camera.temResolucaoMaxima {
-                VStack(alignment: .leading, spacing: 8) {
-                    toggle(L("settings_max_res", camera.mpMaximo), isOn: $config.resolucaoMaxima) {
-                        camera.definirResolucaoMaxima(config.resolucaoMaxima)
-                    }
-                    Text(L("settings_max_res_hint", camera.mpPadrao, camera.mpMaximo))
-                        .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
-                }
-                .padding(.vertical, 4)
-            }
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("settings_rua_shutter")).foregroundStyle(.white)
                 Picker("", selection: bindingObturadorRua) {
@@ -171,45 +160,6 @@ struct SettingsView: View {
                     else { Image(systemName: "chevron.right").foregroundStyle(Estilo.textoSecundario) }
                 }
             }
-        }
-        .listRowBackground(Estilo.painel)
-    }
-
-    // DIAGNÓSTICO TEMPORÁRIO (build 19) — remover quando a resolução no 17e estiver resolvida.
-    @AppStorage(CameraSession.chaveExperimentoPresetPhoto) private var experimentoPresetPhoto = false
-    @AppStorage(CameraSession.chaveExperimentoPrioridade) private var experimentoPrioridade = 0
-    @AppStorage(CameraSession.chaveExperimentoVisorPequeno) private var experimentoVisorPequeno = false
-    private var secaoDiagnostico: some View {
-        Section {
-            Text(camera.diagnosticoConfig.isEmpty ? "—" : camera.diagnosticoConfig)
-                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
-                .textSelection(.enabled)
-            Text(camera.diagnosticoDisparo.isEmpty ? "último disparo: (tire uma foto e volte aqui)" : camera.diagnosticoDisparo)
-                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
-                .textSelection(.enabled)
-            Button("Rodar teste de resolução (10 fotos, não salva)") { camera.rodarBisseccaoResolucao() }
-                .foregroundStyle(Estilo.accent)
-            if !camera.diagnosticoBisseccao.isEmpty {
-                Text(camera.diagnosticoBisseccao)
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(.white)
-                    .textSelection(.enabled)
-            }
-            Picker("Prioridade da foto", selection: $experimentoPrioridade) {
-                Text("Máxima").tag(0)
-                Text("Equilibrada").tag(1)
-                Text("Rápida").tag(2)
-            }
-            .pickerStyle(.segmented)
-            Toggle(isOn: $experimentoVisorPequeno) {
-                Text("Experimento: visor em tamanho de tela (reabra o app)").foregroundStyle(.white)
-            }
-            .tint(Estilo.accent)
-            Toggle(isOn: $experimentoPresetPhoto) {
-                Text("Experimento: formato escolhido pela Apple (reabra o app)").foregroundStyle(.white)
-            }
-            .tint(Estilo.accent)
-        } header: {
-            Text("Diagnóstico (temporário)")
         }
         .listRowBackground(Estilo.painel)
     }

@@ -47,43 +47,6 @@ final class CameraSession: NSObject, ObservableObject {
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
-    // Resolução da foto (config resolucao_maxima). Nada fixo: tudo vem do que a lente ativa
-    // informa em supportedMaxPhotoDimensions. `mpPadrao`/`mpMaximo` alimentam o texto da opção, e
-    // `temResolucaoMaxima` diz se há um modo de alta resolução acima do padrão (a opção só aparece aí).
-    @Published var resolucaoMaxima = false
-    // DIAGNÓSTICO TEMPORÁRIO (build 19): investigar o 17e entregando 12MP com 24MP pedido, sem
-    // acesso ao device pelo cabo. Mostrado nas Configurações. Remover quando resolver.
-    @Published var diagnosticoConfig = ""
-    @Published var diagnosticoDisparo = ""
-    @Published var diagnosticoBisseccao = ""
-    private let diagnosticoRunner = DiagnosticoResolucao()
-    func rodarBisseccaoResolucao() {
-        guard let device = currentDevice else { return }
-        diagnosticoBisseccao = "rodando… (≈30s, a câmera pisca)"
-        pausarParaDiagnostico { [weak self] in
-            guard let self else { return }
-            let r = self.diagnosticoRunner.rodar(device: device)
-            DispatchQueue.main.async { self.diagnosticoBisseccao = r }
-        }
-    }
-    static let chaveExperimentoPresetPhoto = "diag_preset_photo"
-    static var experimentoPresetPhoto: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoPresetPhoto) }
-    // Experimento: visor (video data output) em tamanho de tela em vez do formato cheio (reabrir o app).
-    static let chaveExperimentoVisorPequeno = "diag_visor_pequeno"
-    static var experimentoVisorPequeno: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoVisorPequeno) }
-    // Experimento: prioridade de qualidade da foto real (0 = quality [atual], 1 = balanced, 2 = speed).
-    static let chaveExperimentoPrioridade = "diag_prioridade"
-    static var experimentoPrioridade: AVCapturePhotoOutput.QualityPrioritization {
-        switch UserDefaults.standard.integer(forKey: chaveExperimentoPrioridade) {
-        case 1: return .balanced
-        case 2: return .speed
-        default: return .quality
-        }
-    }
-    @Published private(set) var temResolucaoMaxima = false
-    @Published private(set) var mpPadrao = 0
-    @Published private(set) var mpMaximo = 0
-
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
     @Published var isoRange: ClosedRange<Float> = 50...3200
@@ -180,10 +143,6 @@ final class CameraSession: NSObject, ObservableObject {
         if session.canAddOutput(videoOutput) {
             videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
             videoOutput.alwaysDiscardsLateVideoFrames = true
-            if Self.experimentoVisorPequeno {
-                videoOutput.automaticallyConfiguresOutputBufferDimensions = false
-                videoOutput.deliversPreviewSizedOutputBuffers = true
-            }
             videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
             session.addOutput(videoOutput)
         }
@@ -204,30 +163,6 @@ final class CameraSession: NSObject, ObservableObject {
             DispatchQueue.main.async { self.sessaoRodando = rodando }
             // No Modo Rua, liga a prioridade de obturador assim que a sessão está rodando.
             if rodando, !self.modoProAtivo { self.iniciarShutterPriority() }
-        }
-    }
-
-    // DIAGNÓSTICO TEMPORÁRIO: libera a câmera p/ um teste isolado e religa a sessão depois.
-    // Tira o input da sessão principal (o device só pode estar numa sessão), roda o teste e
-    // reconfigura a lente do zero (formato, resolução, zoom, orientação), como numa troca de lente.
-    func pausarParaDiagnostico(_ teste: @escaping () -> Void) {
-        let lente = lenteAtual
-        videoQueue.async { [weak self] in
-            guard let self else { return }
-            self.session.stopRunning()
-            self.session.beginConfiguration()
-            if let i = self.currentInput { self.session.removeInput(i) }
-            self.session.commitConfiguration()
-            teste()
-            DispatchQueue.main.async {
-                self.session.beginConfiguration()
-                self.configurarEntrada(lente: lente)
-                self.session.commitConfiguration()
-                self.aplicarMaxPhotoDimensions()
-                self.aplicarOrientacaoPreviewRetrato()
-                self.configurarRotationCoordinator()
-                self.videoQueue.async { self.session.startRunning() }
-            }
         }
     }
 
@@ -284,11 +219,6 @@ final class CameraSession: NSObject, ObservableObject {
 
     // Escolhe e aplica o melhor formato de vídeo. Fallback: mantém .photo (comportamento anterior).
     private func configurarFormatoAltaResolucao(_ device: AVCaptureDevice) {
-        // Experimento (diagnóstico): deixa a Apple escolher o formato de foto pelo preset .photo.
-        if Self.experimentoPresetPhoto {
-            session.sessionPreset = .photo
-            return
-        }
         guard let fmt = melhorFormatoDeVideo(device) else {
             session.sessionPreset = .photo
             return
@@ -326,13 +256,11 @@ final class CameraSession: NSObject, ObservableObject {
     }
 
     // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
-    // maximizava sozinho). Regra SEM números fixos, só com o que o aparelho declara:
-    //  - opções válidas = as de supportedMaxPhotoDimensions com pelo menos a resolução do formato
-    //    de vídeo ativo (descarta modos reduzidos);
-    //  - padrão = a MAIOR opção abaixo da máxima (o "modo normal" do sensor, como a câmera nativa
-    //    faz: ex. 24MP num sensor de 48MP); se só houver uma, ela mesma;
-    //  - máxima = a maior de todas, usada só se o usuário ligar `resolucaoMaxima`.
-    // Assim um sensor de 12, 16, 18, 24, 48 ou qualquer outro MP usa o que ele oferece.
+    // maximizava sozinho). Pede a resolução NATIVA do formato ativo: a opção de
+    // supportedMaxPhotoDimensions igual ao frame do formato (ou a menor acima dele). Nada fixo: vem do
+    // aparelho. Investigação de 28/11/2026 no iPhone 17e: as opções maiores (24/48MP) são anunciadas,
+    // mas pedir 24MP resolve em 12MP para apps de terceiros (o app Moment também sai em 12MP) —
+    // pedir acima do nativo só custa tempo de processamento.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
@@ -340,36 +268,8 @@ final class CameraSession: NSObject, ObservableObject {
         func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
         let video = area(CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription))
         let todas = device.activeFormat.supportedMaxPhotoDimensions.sorted { area($0) < area($1) }
-        let validas = todas.filter { area($0) >= video }
-        let opcoes = validas.isEmpty ? todas : validas
-        guard let maxima = opcoes.last else { return }
-        let padrao = opcoes.count >= 2 ? opcoes[opcoes.count - 2] : maxima
-        func mp(_ d: CMVideoDimensions) -> Int { Int((Double(area(d)) / 1_000_000).rounded()) }
-        temResolucaoMaxima = area(maxima) > area(padrao)
-        mpPadrao = mp(padrao)
-        mpMaximo = mp(maxima)
-        photoOutput.maxPhotoDimensions = (temResolucaoMaxima && resolucaoMaxima) ? maxima : padrao
-
-        // Diagnóstico temporário.
-        func txt(_ d: CMVideoDimensions) -> String { "\(d.width)x\(d.height)" }
-        let fmt = device.activeFormat
-        let fps = fmt.videoSupportedFrameRateRanges.map { Int($0.maxFrameRate) }.max() ?? 0
-        let out = photoOutput.maxPhotoDimensions
-        diagnosticoConfig = """
-        lente: \(device.deviceType.rawValue.replacingOccurrences(of: "AVCaptureDeviceType", with: ""))
-        preset: \(session.sessionPreset.rawValue.replacingOccurrences(of: "AVCaptureSessionPreset", with: ""))\(Self.experimentoPresetPhoto ? " (experimento)" : "")
-        formato: \(txt(CMVideoFormatDescriptionGetDimensions(fmt.formatDescription))) @\(fps)fps
-        fotos do formato: \(todas.map(txt).joined(separator: ", "))
-        pedido ao output: \(txt(out))
-        visor: \(videoOutput.videoSettings?[kCVPixelBufferWidthKey as String] ?? "?")x\(videoOutput.videoSettings?[kCVPixelBufferHeightKey as String] ?? "?")\(Self.experimentoVisorPequeno ? " (experimento)" : "")
-        ZSL: \(photoOutput.isZeroShutterLagEnabled) · responsive: \(photoOutput.isResponsiveCaptureEnabled)
-        """
-    }
-
-    // UI (Configurações): liga/desliga a resolução máxima e reaplica na hora.
-    func definirResolucaoMaxima(_ ligado: Bool) {
-        resolucaoMaxima = ligado
-        aplicarMaxPhotoDimensions()
+        guard let alvo = todas.first(where: { area($0) >= video }) ?? todas.last else { return }
+        photoOutput.maxPhotoDimensions = alvo
     }
 
     // MARK: - Zoom / distância focal (Rua)

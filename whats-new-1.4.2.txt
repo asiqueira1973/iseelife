@@ -1,16 +1,14 @@
-I See Life — What's New (versão 1.4.2, build 17)
-Foto na resolução que o aparelho oferece (antes travava em 12MP; no iPhone 17e sai em 24MP),
-inclusive no obturador silencioso (iOS 18+); opção "Resolução máxima" (ex.: 48MP) nas
-Configurações; dados da câmera (modelo, lente, ISO) gravados na foto.
+I See Life — What's New (versão 1.4.2)
+Obturador silencioso passa a gerar foto real (iOS 18+), focais 28/35/40 por recorte com a câmera
+em 1x e dados da câmera gravados na foto.
 App distribuído somente no Brasil — nota em pt-BR apenas.
 
 ==============================================================================
 pt-BR (Português — Brasil)
 ==============================================================================
-Mais resolução, do jeito que o seu iPhone permite.
+Fotos melhores no modo silencioso.
 
-• As fotos agora saem na resolução da câmera do seu iPhone — nos modelos de 48 MP, em 24 MP, como na câmera do sistema. Antes ficavam limitadas a 12 MP.
-• Quer tudo? Ligue "Resolução máxima" nas Configurações e fotografe em 48 MP.
+• No modo silencioso, a foto agora passa pelo mesmo processamento da câmera do iPhone: mais nitidez e menos ruído, sem som.
 • A foto agora guarda os dados da câmera: modelo, lente, ISO e velocidade aparecem no app Fotos.
 
 Compra única, sem assinatura. 100% offline, direto na hora do disparo.

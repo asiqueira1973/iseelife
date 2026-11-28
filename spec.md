@@ -477,9 +477,10 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
    iOS 18+ (onde `isShutterSoundSuppressionSupported`), o silencioso usa `AVCapturePhotoOutput`
    com `isShutterSoundSuppressionEnabled` (resolução cheia); no iOS 17 ou em país que exige o som
    (Japão), cai no **frame-grab** do vídeo (12MP). OFF = `AVCapturePhotoOutput` com som.
-   **Resolução da foto — SEM número fixo no código:** vem de `supportedMaxPhotoDimensions` da lente
-   ativa. Padrão = a maior opção abaixo da máxima (o modo normal do sensor, ex. 24MP num de 48MP);
-   se só houver uma, ela. A máxima só com `resolucao_maxima` ligado. Vale para qualquer iPhone. O corte **3:2/4:3 do Rua** (`proporcaoRua3x2`) vale nos dois caminhos.
+   **Resolução da foto — SEM número fixo no código:** pede a resolução NATIVA do formato ativo (a
+   opção de `supportedMaxPhotoDimensions` igual ao frame do formato). Investigação no iPhone 17e
+   (28/11/2026): pedir 24MP resolve em 12MP para apps de terceiros (o Moment também sai em 12MP);
+   por isso não há opção de MP nas Configurações.
 5. **Modo Rua usa prioridade de obturador** (obturador fixo + ISO auto, loop em `CameraSession`),
    não exposição totalmente automática como dizia a seção 3 original.
 6. **O projeto Xcode é gerado por XcodeGen** (`project.yml` é a fonte; o `.xcodeproj` é derivado e
@@ -514,18 +515,16 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
   entram no Android; se não, saem do catálogo (`sincronizarCatalogo` deleta as removidas). Sem campo
   no modelo para Dynamic Range/Noise Reduction — aproximação pela curva de tom e grão.
 
-### v1.4.2 — resolução cheia (pós iPhone 17e)
-- Foto no **limite de MP do aparelho**: 24MP nos sensores de 48MP (antes travava em 12MP — no 17e
-  o 3:2 saía com 10MP; agora ~21MP), inclusive no obturador **silencioso** (iOS 18+).
-- Configurações › Captura: **"Resolução máxima (N MP)"** (N lido do aparelho), desligada por padrão;
-  só aparece se o sensor tiver um modo acima do padrão. Campo novo
-  `configuracao_usuario.resolucao_maxima` (bool, default false).
-- **Focal 28/35/40 do Rua por RECORTE na imagem**, não mais por `videoZoomFactor`: com zoom > 1x a
-  Apple entrega só 12MP no photoOutput (achado no 17e, build 17 ainda saía 10MP). A câmera fica em
-  1x; preview, frame silencioso e foto recebem o mesmo recorte central (`fatorCropFocal`); o toque
-  de foco é remapeado do visor recortado p/ o quadro cheio.
+### v1.4.2 — captura revisada (pós iPhone 17e)
+- **Silencioso vira foto de verdade** no iOS 18+ (`AVCapturePhotoOutput` com
+  `isShutterSoundSuppressionEnabled`): processamento da Apple em vez do quadro do vídeo.
+- **Focal 28/35/40 do Rua por RECORTE na imagem**, câmera sempre em 1x (`fatorCropFocal`): preview,
+  frame silencioso e foto recebem o mesmo recorte central; o toque de foco é remapeado do visor
+  recortado p/ o quadro cheio.
 - JPEG final leva o **EXIF da câmera** (modelo, lente, ISO, obturador) — a Fotos mostrava
   "No camera information".
+- Resolução: a nativa do formato (12MP no 13 mini e no 17e). Opção "Resolução máxima" e o
+  diagnóstico temporário (builds 19–22) foram REMOVIDOS antes da loja.
 
 ### Backlog (futuro, não crítico)
 - App Shortcut "Disparar" (AppShortcutsProvider). · Control nativo da Tela de Bloqueio (target

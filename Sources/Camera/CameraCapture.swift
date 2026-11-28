@@ -137,7 +137,7 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
     // Captura nítida via AVCapturePhotoOutput; a receita é aplicada no delegate.
     private func capturarPorPhotoOutput(tresPorDois: Bool, semSom: Bool, completion: @escaping (Data?) -> Void) {
         let settings = AVCapturePhotoSettings()
-        settings.photoQualityPrioritization = Self.experimentoPrioridade   // diagnóstico (padrão .quality)
+        settings.photoQualityPrioritization = .quality
         if semSom, #available(iOS 18.0, *) {
             settings.isShutterSoundSuppressionEnabled = true
         }
@@ -147,8 +147,6 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
         }
         let delegate = PhotoCaptureDelegate(pipeline: pipeline, receita: receitaAtivaValores, tresPorDois: tresPorDois,
                                             fatorCrop: fatorCropFocal,
-                                            pedido: settings.maxPhotoDimensions,
-                                            diagnosticar: { [weak self] t in DispatchQueue.main.async { self?.diagnosticoDisparo = t } },
                                             codificar: { [weak self] img in self?.codificarJPEG(img) }) { [weak self] data in
             self?.photoDelegate = nil
             DispatchQueue.main.async { completion(data) }
@@ -186,21 +184,15 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
     private let receita: RecipeValues
     private let tresPorDois: Bool
     private let fatorCrop: CGFloat
-    private let pedido: CMVideoDimensions
-    private let diagnosticar: (String) -> Void
-    private var resolvidoInicio = ""
     private let codificar: (CIImage) -> Data?
     private let completion: (Data?) -> Void
 
     init(pipeline: RecipePipeline, receita: RecipeValues, tresPorDois: Bool, fatorCrop: CGFloat,
-         pedido: CMVideoDimensions, diagnosticar: @escaping (String) -> Void,
          codificar: @escaping (CIImage) -> Data?, completion: @escaping (Data?) -> Void) {
         self.pipeline = pipeline
         self.receita = receita
         self.tresPorDois = tresPorDois
         self.fatorCrop = fatorCrop
-        self.pedido = pedido
-        self.diagnosticar = diagnosticar
         self.codificar = codificar
         self.completion = completion
     }
@@ -222,23 +214,8 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
         return props
     }
 
-    func photoOutput(_ output: AVCapturePhotoOutput, willBeginCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
-        let d = resolvedSettings.photoDimensions
-        resolvidoInicio = "\(d.width)x\(d.height)"
-    }
-
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        // Diagnóstico temporário: o que foi pedido x o que a Apple entregou.
-        let r = photo.resolvedSettings.photoDimensions
-        let arquivo = photo.fileDataRepresentation().flatMap { CIImage(data: $0)?.extent.size }
-        let exif = photo.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any]
-        diagnosticar("""
-        pedido: \(pedido.width)x\(pedido.height) · output agora: \(output.maxPhotoDimensions.width)x\(output.maxPhotoDimensions.height)
-        resolvido (início): \(resolvidoInicio) · (fim): \(r.width)x\(r.height)
-        arquivo da Apple: \(arquivo.map { "\(Int($0.width))x\(Int($0.height))" } ?? "?")
-        prioridade: \(["", "speed", "balanced", "quality"][min(3, max(0, CameraSession.experimentoPrioridade.rawValue))]) · tempo: \(photo.resolvedSettings.photoProcessingTimeRange.duration.seconds.formatted(.number.precision(.fractionLength(2))))s · exposição: \(exif?[kCGImagePropertyExifExposureTime as String] ?? "?")
-        """)
         // applyOrientationProperty baca a orientação EXIF na imagem (evita foto deitada).
         guard error == nil, let dados = photo.fileDataRepresentation(),
               var ci = CIImage(data: dados, options: [.applyOrientationProperty: true]) else {

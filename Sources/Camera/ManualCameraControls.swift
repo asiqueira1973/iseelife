@@ -81,7 +81,10 @@ extension CameraSession {
 
     // Trava foco e exposição no ponto tocado (épico 8.1 — Modo Rua). `ponto` normalizado 0..1
     // no espaço da imagem (x/y). O indicador visual "AE/AF LOCK" é responsabilidade da UI.
-    func travarFocoExposicao(pontoNormalizado ponto: CGPoint) {
+    func travarFocoExposicao(pontoNormalizado pontoVisor: CGPoint) {
+        // O visor mostra o RECORTE da focal; o ponto de interesse é no quadro cheio do sensor.
+        let f = fatorCropFocal
+        let ponto = CGPoint(x: 0.5 + (pontoVisor.x - 0.5) / f, y: 0.5 + (pontoVisor.y - 0.5) / f)
         configurar { device in
             if device.isFocusPointOfInterestSupported {
                 device.focusPointOfInterest = ponto

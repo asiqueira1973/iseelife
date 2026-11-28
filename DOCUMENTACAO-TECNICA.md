@@ -277,6 +277,8 @@ funciona sem esse atalho.
    formato de vídeo, padrão = penúltima (maior abaixo da máxima), máxima só com `resolucaoMaxima`
    (toggle visível se `temResolucaoMaxima`; rótulos em MP lidos do aparelho). O
    delegate copia `photo.metadata` (orientação=1, dimensões do arquivo final) p/ o JPEG.
+   **1.4.2 b18:** focal do Rua = recorte central na imagem (`CameraSession.cortarCentro` com
+   `fatorCropFocal`), câmera sempre em `videoZoomFactor` 1 — zoom > 1x derruba o photoOutput p/ 12MP.
    Em ambos, a mesma receita é aplicada antes do JPEG. O disparo acontece no **touch-down** do
    botão (`ShutterButton`), pegando o quadro antes do tremor do clique — correção do motion blur
    observado no device.

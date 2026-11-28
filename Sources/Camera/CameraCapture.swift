@@ -21,7 +21,8 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
                        didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        let raw = CIImage(cvPixelBuffer: pixelBuffer)
+        // Recorte da focal do Rua (a câmera fica em 1x; ver fatorCropFocal).
+        let raw = Self.cortarCentro(CIImage(cvPixelBuffer: pixelBuffer), fator: fatorCropFocal)
 
         // Guarda o frame cru em RESOLUÇÃO CHEIA para a captura silenciosa (agora vários MP graças
         // ao formato de alta resolução — antes vinha ~1MP com o preset .photo).
@@ -145,6 +146,7 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
             settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
         }
         let delegate = PhotoCaptureDelegate(pipeline: pipeline, receita: receitaAtivaValores, tresPorDois: tresPorDois,
+                                            fatorCrop: fatorCropFocal,
                                             codificar: { [weak self] img in self?.codificarJPEG(img) }) { [weak self] data in
             self?.photoDelegate = nil
             DispatchQueue.main.async { completion(data) }
@@ -181,14 +183,16 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
     private let pipeline: RecipePipeline
     private let receita: RecipeValues
     private let tresPorDois: Bool
+    private let fatorCrop: CGFloat
     private let codificar: (CIImage) -> Data?
     private let completion: (Data?) -> Void
 
-    init(pipeline: RecipePipeline, receita: RecipeValues, tresPorDois: Bool,
+    init(pipeline: RecipePipeline, receita: RecipeValues, tresPorDois: Bool, fatorCrop: CGFloat,
          codificar: @escaping (CIImage) -> Data?, completion: @escaping (Data?) -> Void) {
         self.pipeline = pipeline
         self.receita = receita
         self.tresPorDois = tresPorDois
+        self.fatorCrop = fatorCrop
         self.codificar = codificar
         self.completion = completion
     }
@@ -217,6 +221,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
               var ci = CIImage(data: dados, options: [.applyOrientationProperty: true]) else {
             completion(nil); return
         }
+        ci = CameraSession.cortarCentro(ci, fator: fatorCrop)   // focal do Rua sobre a foto cheia
         if tresPorDois { ci = CameraSession.cortarPara3x2(ci) }
         let filtrada = pipeline.apply(receita, to: ci)
         // Leva o EXIF/TIFF da Apple (modelo, lente, ISO, obturador) p/ o JPEG final — antes a Fotos

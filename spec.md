@@ -520,6 +520,10 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
 - Configurações › Captura: **"Resolução máxima (N MP)"** (N lido do aparelho), desligada por padrão;
   só aparece se o sensor tiver um modo acima do padrão. Campo novo
   `configuracao_usuario.resolucao_maxima` (bool, default false).
+- **Focal 28/35/40 do Rua por RECORTE na imagem**, não mais por `videoZoomFactor`: com zoom > 1x a
+  Apple entrega só 12MP no photoOutput (achado no 17e, build 17 ainda saía 10MP). A câmera fica em
+  1x; preview, frame silencioso e foto recebem o mesmo recorte central (`fatorCropFocal`); o toque
+  de foco é remapeado do visor recortado p/ o quadro cheio.
 - JPEG final leva o **EXIF da câmera** (modelo, lente, ISO, obturador) — a Fotos mostrava
   "No camera information".
 

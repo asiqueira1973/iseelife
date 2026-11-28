@@ -36,6 +36,14 @@ final class CameraSession: NSObject, ObservableObject {
     // o preview E para a captura (WYSIWYG). Só no Modo Rua.
     static let focaisRuaMm = [28, 35, 40]
     @Published var focalRuaMm: Int = 28
+    // Recorte central da focal do Rua (1.0 = sem recorte). A câmera fica SEMPRE no zoom 1x e a
+    // focal vira um recorte na imagem (preview, frame silencioso e foto real): com zoom > 1x a
+    // Apple entrega só 12MP no photoOutput, mesmo em sensores de 24/48MP. Protegido pelo frameLock.
+    private var _fatorCropFocal: CGFloat = 1.0
+    var fatorCropFocal: CGFloat {
+        get { frameLock.lock(); defer { frameLock.unlock() }; return _fatorCropFocal }
+        set { frameLock.lock(); _fatorCropFocal = newValue; frameLock.unlock() }
+    }
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
@@ -289,24 +297,35 @@ final class CameraSession: NSObject, ObservableObject {
 
     // MARK: - Zoom / distância focal (Rua)
 
-    // Converte a focal do Rua em videoZoomFactor e aplica na lente ATUAL. Só a wide recebe o
-    // crop; a ultra-wide fica no nativo (1.0). Roda na videoQueue (serializa com o loop de AE
-    // que também trava a configuração do device).
-    // O crop de focal só vale no Modo Rua e na lente WIDE. Fora disso (Pro, ou ultra-wide) o
-    // enquadramento é o nativo da lente (1.0).
+    // Converte a focal do Rua no fator de RECORTE da lente ATUAL. Só a wide recebe o recorte; a
+    // ultra-wide e o Pro ficam no nativo (1.0). O zoom óptico/digital do device fica sempre em 1x
+    // (ver fatorCropFocal). Roda na videoQueue (serializa com o loop de AE que também trava o device).
     func aplicarZoomParaLenteAtual() {
         let cropAtivo = (lenteAtual == .wide) && !modoProAtivo
         let mm = focalRuaMm
         videoQueue.async { [weak self] in
             guard let self, let device = self.currentDevice else { return }
             let alvo: CGFloat = cropAtivo ? Self.fatorZoom(focalMm: mm, format: device.activeFormat) : 1.0
-            let fator = min(max(alvo, 1.0), device.maxAvailableVideoZoomFactor)
-            do {
-                try device.lockForConfiguration()
-                device.videoZoomFactor = fator
-                device.unlockForConfiguration()
-            } catch { /* mantém o zoom anterior */ }
+            self.fatorCropFocal = max(alvo, 1.0)
+            if device.videoZoomFactor != 1.0 {
+                do {
+                    try device.lockForConfiguration()
+                    device.videoZoomFactor = 1.0
+                    device.unlockForConfiguration()
+                } catch { /* mantém o zoom anterior */ }
+            }
         }
+    }
+
+    // Recorte central por um fator (>1 fecha o enquadramento), com origem em (0,0). Não amplia:
+    // a resolução final é a área recortada do sensor.
+    static func cortarCentro(_ img: CIImage, fator: CGFloat) -> CIImage {
+        guard fator > 1.0001 else { return img }
+        let e = img.extent
+        let w = (e.width / fator).rounded(), h = (e.height / fator).rounded()
+        let x = e.minX + ((e.width - w) / 2).rounded(), y = e.minY + ((e.height - h) / 2).rounded()
+        return img.cropped(to: CGRect(x: x, y: y, width: w, height: h))
+            .transformed(by: CGAffineTransform(translationX: -x, y: -y))
     }
 
     // tan(meio-ângulo nativo do lado longo) / tan(meio-ângulo alvo), com o alvo = lado longo de

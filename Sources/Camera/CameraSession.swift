@@ -55,8 +55,22 @@ final class CameraSession: NSObject, ObservableObject {
     // acesso ao device pelo cabo. Mostrado nas Configurações. Remover quando resolver.
     @Published var diagnosticoConfig = ""
     @Published var diagnosticoDisparo = ""
+    @Published var diagnosticoBisseccao = ""
+    private let diagnosticoRunner = DiagnosticoResolucao()
+    func rodarBisseccaoResolucao() {
+        guard let device = currentDevice else { return }
+        diagnosticoBisseccao = "rodando… (≈20s, a câmera pisca)"
+        pausarParaDiagnostico { [weak self] in
+            guard let self else { return }
+            let r = self.diagnosticoRunner.rodar(device: device)
+            DispatchQueue.main.async { self.diagnosticoBisseccao = r }
+        }
+    }
     static let chaveExperimentoPresetPhoto = "diag_preset_photo"
     static var experimentoPresetPhoto: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoPresetPhoto) }
+    // Experimento: visor (video data output) em tamanho de tela em vez do formato cheio (reabrir o app).
+    static let chaveExperimentoVisorPequeno = "diag_visor_pequeno"
+    static var experimentoVisorPequeno: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoVisorPequeno) }
     // Experimento: prioridade de qualidade da foto real (0 = quality [atual], 1 = balanced, 2 = speed).
     static let chaveExperimentoPrioridade = "diag_prioridade"
     static var experimentoPrioridade: AVCapturePhotoOutput.QualityPrioritization {
@@ -166,6 +180,10 @@ final class CameraSession: NSObject, ObservableObject {
         if session.canAddOutput(videoOutput) {
             videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
             videoOutput.alwaysDiscardsLateVideoFrames = true
+            if Self.experimentoVisorPequeno {
+                videoOutput.automaticallyConfiguresOutputBufferDimensions = false
+                videoOutput.deliversPreviewSizedOutputBuffers = true
+            }
             videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
             session.addOutput(videoOutput)
         }
@@ -186,6 +204,30 @@ final class CameraSession: NSObject, ObservableObject {
             DispatchQueue.main.async { self.sessaoRodando = rodando }
             // No Modo Rua, liga a prioridade de obturador assim que a sessão está rodando.
             if rodando, !self.modoProAtivo { self.iniciarShutterPriority() }
+        }
+    }
+
+    // DIAGNÓSTICO TEMPORÁRIO: libera a câmera p/ um teste isolado e religa a sessão depois.
+    // Tira o input da sessão principal (o device só pode estar numa sessão), roda o teste e
+    // reconfigura a lente do zero (formato, resolução, zoom, orientação), como numa troca de lente.
+    func pausarParaDiagnostico(_ teste: @escaping () -> Void) {
+        let lente = lenteAtual
+        videoQueue.async { [weak self] in
+            guard let self else { return }
+            self.session.stopRunning()
+            self.session.beginConfiguration()
+            if let i = self.currentInput { self.session.removeInput(i) }
+            self.session.commitConfiguration()
+            teste()
+            DispatchQueue.main.async {
+                self.session.beginConfiguration()
+                self.configurarEntrada(lente: lente)
+                self.session.commitConfiguration()
+                self.aplicarMaxPhotoDimensions()
+                self.aplicarOrientacaoPreviewRetrato()
+                self.configurarRotationCoordinator()
+                self.videoQueue.async { self.session.startRunning() }
+            }
         }
     }
 
@@ -319,6 +361,7 @@ final class CameraSession: NSObject, ObservableObject {
         formato: \(txt(CMVideoFormatDescriptionGetDimensions(fmt.formatDescription))) @\(fps)fps
         fotos do formato: \(todas.map(txt).joined(separator: ", "))
         pedido ao output: \(txt(out))
+        visor: \(videoOutput.videoSettings?[kCVPixelBufferWidthKey as String] ?? "?")x\(videoOutput.videoSettings?[kCVPixelBufferHeightKey as String] ?? "?")\(Self.experimentoVisorPequeno ? " (experimento)" : "")
         ZSL: \(photoOutput.isZeroShutterLagEnabled) · responsive: \(photoOutput.isResponsiveCaptureEnabled)
         """
     }

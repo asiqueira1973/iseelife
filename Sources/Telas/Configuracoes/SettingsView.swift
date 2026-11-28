@@ -178,6 +178,7 @@ struct SettingsView: View {
     // DIAGNÓSTICO TEMPORÁRIO (build 19) — remover quando a resolução no 17e estiver resolvida.
     @AppStorage(CameraSession.chaveExperimentoPresetPhoto) private var experimentoPresetPhoto = false
     @AppStorage(CameraSession.chaveExperimentoPrioridade) private var experimentoPrioridade = 0
+    @AppStorage(CameraSession.chaveExperimentoVisorPequeno) private var experimentoVisorPequeno = false
     private var secaoDiagnostico: some View {
         Section {
             Text(camera.diagnosticoConfig.isEmpty ? "—" : camera.diagnosticoConfig)
@@ -186,12 +187,23 @@ struct SettingsView: View {
             Text(camera.diagnosticoDisparo.isEmpty ? "último disparo: (tire uma foto e volte aqui)" : camera.diagnosticoDisparo)
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
                 .textSelection(.enabled)
+            Button("Rodar teste de resolução (7 fotos, não salva)") { camera.rodarBisseccaoResolucao() }
+                .foregroundStyle(Estilo.accent)
+            if !camera.diagnosticoBisseccao.isEmpty {
+                Text(camera.diagnosticoBisseccao)
+                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(.white)
+                    .textSelection(.enabled)
+            }
             Picker("Prioridade da foto", selection: $experimentoPrioridade) {
                 Text("Máxima").tag(0)
                 Text("Equilibrada").tag(1)
                 Text("Rápida").tag(2)
             }
             .pickerStyle(.segmented)
+            Toggle(isOn: $experimentoVisorPequeno) {
+                Text("Experimento: visor em tamanho de tela (reabra o app)").foregroundStyle(.white)
+            }
+            .tint(Estilo.accent)
             Toggle(isOn: $experimentoPresetPhoto) {
                 Text("Experimento: formato escolhido pela Apple (reabra o app)").foregroundStyle(.white)
             }

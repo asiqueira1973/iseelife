@@ -15,6 +15,8 @@ final class DiagnosticoResolucao: NSObject {
         var visorPequeno = false        // AVCaptureVideoDataOutput em tamanho de tela
         var zslLigado = true            // isZeroShutterLagEnabled
         var prioridade: AVCapturePhotoOutput.QualityPrioritization = .quality
+        var pedir48 = false             // pede a MAIOR resolução (48MP) em vez da ~24MP
+        var adiado = false              // isAutoDeferredPhotoDeliveryEnabled (processamento adiado, como a câmera nativa)
     }
 
     static let variantes: [Variante] = [
@@ -25,6 +27,9 @@ final class DiagnosticoResolucao: NSObject {
         Variante(nome: "5 + visor resolução cheia", visorCheio: true),
         Variante(nome: "6 formato do app, só foto", presetPhoto: false),
         Variante(nome: "7 formato do app + visor cheio (= app)", presetPhoto: false, visorCheio: true),
+        Variante(nome: "8 mínima pedindo 48MP", pedir48: true),
+        Variante(nome: "9 mínima 24MP + processamento adiado", adiado: true),
+        Variante(nome: "10 mínima 48MP + processamento adiado", pedir48: true, adiado: true),
     ]
 
     private var continuacao: ((String) -> Void)?
@@ -74,9 +79,14 @@ final class DiagnosticoResolucao: NSObject {
         func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
         let dims = device.activeFormat.supportedMaxPhotoDimensions.sorted { area($0) < area($1) }
         // Alvo: ~24MP se houver (o caso investigado), senão a maior.
-        let alvo = dims.first { area($0) > 20_000_000 && area($0) < 30_000_000 } ?? dims.last
+        let alvo = v.pedir48 ? dims.last : (dims.first { area($0) > 20_000_000 && area($0) < 30_000_000 } ?? dims.last)
         if let alvo { out.maxPhotoDimensions = alvo }
         if out.isZeroShutterLagSupported { out.isZeroShutterLagEnabled = v.zslLigado }
+        var adiadoTxt = ""
+        if v.adiado {
+            if out.isAutoDeferredPhotoDeliverySupported { out.isAutoDeferredPhotoDeliveryEnabled = true }
+            else { adiadoTxt = " (adiado NÃO suportado)" }
+        }
 
         session.startRunning()
         Thread.sleep(forTimeInterval: 1.5)   // AE/AF assentarem
@@ -91,7 +101,7 @@ final class DiagnosticoResolucao: NSObject {
         _ = sem.wait(timeout: .now() + 10)
         session.stopRunning()
         let pedido = alvo.map { "\($0.width)x\($0.height)" } ?? "?"
-        return "pedido \(pedido) → \(resultado)"
+        return "pedido \(pedido) → \(resultado)\(adiadoTxt)"
     }
 
     // Mesma regra de CameraSession.melhorFormatoDeVideo.
@@ -112,6 +122,12 @@ final class DiagnosticoResolucao: NSObject {
             if let error { fim("erro \((error as NSError).code)"); return }
             let r = photo.resolvedSettings.photoDimensions
             fim("\(r.width)x\(r.height)")
+        }
+        func photoOutput(_ output: AVCapturePhotoOutput, didFinishCapturingDeferredPhotoProxy proxy: AVCaptureDeferredPhotoProxy?, error: Error?) {
+            if let error { fim("erro \((error as NSError).code) (adiado)"); return }
+            guard let proxy else { fim("proxy nil"); return }
+            let r = proxy.resolvedSettings.photoDimensions, p = proxy.resolvedSettings.deferredPhotoProxyDimensions
+            fim("final \(r.width)x\(r.height) · proxy \(p.width)x\(p.height) (ADIADO)")
         }
     }
 }

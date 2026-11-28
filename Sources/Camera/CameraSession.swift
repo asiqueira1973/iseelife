@@ -59,7 +59,7 @@ final class CameraSession: NSObject, ObservableObject {
     private let diagnosticoRunner = DiagnosticoResolucao()
     func rodarBisseccaoResolucao() {
         guard let device = currentDevice else { return }
-        diagnosticoBisseccao = "rodando… (≈20s, a câmera pisca)"
+        diagnosticoBisseccao = "rodando… (≈30s, a câmera pisca)"
         pausarParaDiagnostico { [weak self] in
             guard let self else { return }
             let r = self.diagnosticoRunner.rodar(device: device)

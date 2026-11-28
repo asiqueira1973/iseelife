@@ -187,7 +187,7 @@ struct SettingsView: View {
             Text(camera.diagnosticoDisparo.isEmpty ? "último disparo: (tire uma foto e volte aqui)" : camera.diagnosticoDisparo)
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
                 .textSelection(.enabled)
-            Button("Rodar teste de resolução (7 fotos, não salva)") { camera.rodarBisseccaoResolucao() }
+            Button("Rodar teste de resolução (10 fotos, não salva)") { camera.rodarBisseccaoResolucao() }
                 .foregroundStyle(Estilo.accent)
             if !camera.diagnosticoBisseccao.isEmpty {
                 Text(camera.diagnosticoBisseccao)

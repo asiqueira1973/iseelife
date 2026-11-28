@@ -57,6 +57,15 @@ final class CameraSession: NSObject, ObservableObject {
     @Published var diagnosticoDisparo = ""
     static let chaveExperimentoPresetPhoto = "diag_preset_photo"
     static var experimentoPresetPhoto: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoPresetPhoto) }
+    // Experimento: prioridade de qualidade da foto real (0 = quality [atual], 1 = balanced, 2 = speed).
+    static let chaveExperimentoPrioridade = "diag_prioridade"
+    static var experimentoPrioridade: AVCapturePhotoOutput.QualityPrioritization {
+        switch UserDefaults.standard.integer(forKey: chaveExperimentoPrioridade) {
+        case 1: return .balanced
+        case 2: return .speed
+        default: return .quality
+        }
+    }
     @Published private(set) var temResolucaoMaxima = false
     @Published private(set) var mpPadrao = 0
     @Published private(set) var mpMaximo = 0

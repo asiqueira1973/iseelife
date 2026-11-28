@@ -137,7 +137,7 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
     // Captura nítida via AVCapturePhotoOutput; a receita é aplicada no delegate.
     private func capturarPorPhotoOutput(tresPorDois: Bool, semSom: Bool, completion: @escaping (Data?) -> Void) {
         let settings = AVCapturePhotoSettings()
-        settings.photoQualityPrioritization = .quality
+        settings.photoQualityPrioritization = Self.experimentoPrioridade   // diagnóstico (padrão .quality)
         if semSom, #available(iOS 18.0, *) {
             settings.isShutterSoundSuppressionEnabled = true
         }
@@ -237,7 +237,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
         pedido: \(pedido.width)x\(pedido.height) · output agora: \(output.maxPhotoDimensions.width)x\(output.maxPhotoDimensions.height)
         resolvido (início): \(resolvidoInicio) · (fim): \(r.width)x\(r.height)
         arquivo da Apple: \(arquivo.map { "\(Int($0.width))x\(Int($0.height))" } ?? "?")
-        qualidade: \(photo.resolvedSettings.photoProcessingTimeRange.duration.seconds.formatted(.number.precision(.fractionLength(2))))s · exposição: \(exif?[kCGImagePropertyExifExposureTime as String] ?? "?")
+        prioridade: \(["", "speed", "balanced", "quality"][min(3, max(0, CameraSession.experimentoPrioridade.rawValue))]) · tempo: \(photo.resolvedSettings.photoProcessingTimeRange.duration.seconds.formatted(.number.precision(.fractionLength(2))))s · exposição: \(exif?[kCGImagePropertyExifExposureTime as String] ?? "?")
         """)
         // applyOrientationProperty baca a orientação EXIF na imagem (evita foto deitada).
         guard error == nil, let dados = photo.fileDataRepresentation(),

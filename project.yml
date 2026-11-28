@@ -19,7 +19,7 @@ settings:
     DEVELOPMENT_TEAM: XGZW6Y6K25          # team de assinatura reaproveitado (spec 4)
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.4.2"            # 1.4.2 = foto na resolução do aparelho (24MP no 17e) + opção resolução máxima + EXIF
-    CURRENT_PROJECT_VERSION: "19"         # build 19: diagnóstico temporário da resolução (17e entrega 12MP com 24MP pedido)
+    CURRENT_PROJECT_VERSION: "20"         # build 20: diagnóstico + experimento de prioridade de qualidade (quality/balanced/speed)
     CODE_SIGN_STYLE: Automatic
     # #Predicate/consultas SwiftData geram warnings de concorrência (código da Apple);
     # mantém em minimal, mesmo racional dos outros apps.

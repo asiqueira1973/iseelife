@@ -22,6 +22,7 @@ struct SettingsView: View {
                 secaoVisor
                 secaoCaptura
                 secaoCompra
+                secaoDiagnostico
                 secaoRodape
             }
             .scrollContentBackground(.hidden)
@@ -170,6 +171,26 @@ struct SettingsView: View {
                     else { Image(systemName: "chevron.right").foregroundStyle(Estilo.textoSecundario) }
                 }
             }
+        }
+        .listRowBackground(Estilo.painel)
+    }
+
+    // DIAGNÓSTICO TEMPORÁRIO (build 19) — remover quando a resolução no 17e estiver resolvida.
+    @AppStorage(CameraSession.chaveExperimentoPresetPhoto) private var experimentoPresetPhoto = false
+    private var secaoDiagnostico: some View {
+        Section {
+            Text(camera.diagnosticoConfig.isEmpty ? "—" : camera.diagnosticoConfig)
+                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
+                .textSelection(.enabled)
+            Text(camera.diagnosticoDisparo.isEmpty ? "último disparo: (tire uma foto e volte aqui)" : camera.diagnosticoDisparo)
+                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Estilo.textoSecundario)
+                .textSelection(.enabled)
+            Toggle(isOn: $experimentoPresetPhoto) {
+                Text("Experimento: formato escolhido pela Apple (reabra o app)").foregroundStyle(.white)
+            }
+            .tint(Estilo.accent)
+        } header: {
+            Text("Diagnóstico (temporário)")
         }
         .listRowBackground(Estilo.painel)
     }

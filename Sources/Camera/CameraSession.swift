@@ -51,6 +51,12 @@ final class CameraSession: NSObject, ObservableObject {
     // informa em supportedMaxPhotoDimensions. `mpPadrao`/`mpMaximo` alimentam o texto da opção, e
     // `temResolucaoMaxima` diz se há um modo de alta resolução acima do padrão (a opção só aparece aí).
     @Published var resolucaoMaxima = false
+    // DIAGNÓSTICO TEMPORÁRIO (build 19): investigar o 17e entregando 12MP com 24MP pedido, sem
+    // acesso ao device pelo cabo. Mostrado nas Configurações. Remover quando resolver.
+    @Published var diagnosticoConfig = ""
+    @Published var diagnosticoDisparo = ""
+    static let chaveExperimentoPresetPhoto = "diag_preset_photo"
+    static var experimentoPresetPhoto: Bool { UserDefaults.standard.bool(forKey: chaveExperimentoPresetPhoto) }
     @Published private(set) var temResolucaoMaxima = false
     @Published private(set) var mpPadrao = 0
     @Published private(set) var mpMaximo = 0
@@ -227,6 +233,11 @@ final class CameraSession: NSObject, ObservableObject {
 
     // Escolhe e aplica o melhor formato de vídeo. Fallback: mantém .photo (comportamento anterior).
     private func configurarFormatoAltaResolucao(_ device: AVCaptureDevice) {
+        // Experimento (diagnóstico): deixa a Apple escolher o formato de foto pelo preset .photo.
+        if Self.experimentoPresetPhoto {
+            session.sessionPreset = .photo
+            return
+        }
         guard let fmt = melhorFormatoDeVideo(device) else {
             session.sessionPreset = .photo
             return
@@ -287,6 +298,20 @@ final class CameraSession: NSObject, ObservableObject {
         mpPadrao = mp(padrao)
         mpMaximo = mp(maxima)
         photoOutput.maxPhotoDimensions = (temResolucaoMaxima && resolucaoMaxima) ? maxima : padrao
+
+        // Diagnóstico temporário.
+        func txt(_ d: CMVideoDimensions) -> String { "\(d.width)x\(d.height)" }
+        let fmt = device.activeFormat
+        let fps = fmt.videoSupportedFrameRateRanges.map { Int($0.maxFrameRate) }.max() ?? 0
+        let out = photoOutput.maxPhotoDimensions
+        diagnosticoConfig = """
+        lente: \(device.deviceType.rawValue.replacingOccurrences(of: "AVCaptureDeviceType", with: ""))
+        preset: \(session.sessionPreset.rawValue.replacingOccurrences(of: "AVCaptureSessionPreset", with: ""))\(Self.experimentoPresetPhoto ? " (experimento)" : "")
+        formato: \(txt(CMVideoFormatDescriptionGetDimensions(fmt.formatDescription))) @\(fps)fps
+        fotos do formato: \(todas.map(txt).joined(separator: ", "))
+        pedido ao output: \(txt(out))
+        ZSL: \(photoOutput.isZeroShutterLagEnabled) · responsive: \(photoOutput.isResponsiveCaptureEnabled)
+        """
     }
 
     // UI (Configurações): liga/desliga a resolução máxima e reaplica na hora.

@@ -1,0 +1,17 @@
+I See Life — What's New (versão 1.4.2, juntando a 1.4.1 que não chegou à loja)
+Usar se a 1.4.1 for retirada da revisão e substituída pela 1.4.2.
+
+==============================================================================
+pt-BR (Português — Brasil)
+==============================================================================
+Mais resolução, focais recalibradas e foto em 3:2.
+
+• Fotos na resolução máxima da câmera do seu iPhone — 48 MP nos modelos que oferecem. Dá para desligar nas Configurações.
+• No modo silencioso, a foto agora passa pelo mesmo processamento da câmera do iPhone: mais nitidez e menos ruído, sem som.
+• As focais 28, 35 e 40 mm foram recalibradas e agora enquadram igual a uma câmera de rua de verdade.
+• Novo: foto em 3:2 no Modo Rua, o formato clássico das câmeras de rua. Prefere 4:3? Troque nas Configurações.
+• O visor agora mostra exatamente o quadro da foto: o que você vê é o que sai.
+• Modo Pro: obturador em velocidades de câmera (1/60, 1/125, 1/500…) e botão Restaurar para voltar ao automático.
+• A foto agora guarda os dados da câmera: modelo, lente, ISO e velocidade aparecem no app Fotos.
+
+Compra única, sem assinatura. 100% offline, direto na hora do disparo.

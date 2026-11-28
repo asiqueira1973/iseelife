@@ -87,3 +87,5 @@
 
 /* Free photos remaining indicator before the paywall (rule 11.4) */
 "gratis_restantes" = "%d free photos";
+"settings_max_res" = "Maximum resolution (%d MP)";
+"settings_max_res_hint" = "On, photos are %d MP: more detail, but larger files and a slightly slower shutter. Off, %d MP.";

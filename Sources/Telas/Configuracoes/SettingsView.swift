@@ -97,6 +97,16 @@ struct SettingsView: View {
                     .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
             }
             .padding(.vertical, 4)
+            if camera.temResolucaoMaxima {
+                VStack(alignment: .leading, spacing: 8) {
+                    toggle(L("settings_max_res", camera.mpMaximo), isOn: $config.resolucaoMaxima) {
+                        camera.definirResolucaoMaxima(config.resolucaoMaxima)
+                    }
+                    Text(L("settings_max_res_hint", camera.mpMaximo, camera.mpNativo))
+                        .font(.system(size: 12)).foregroundStyle(Estilo.textoSecundario)
+                }
+                .padding(.vertical, 4)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("settings_rua_shutter")).foregroundStyle(.white)
                 Picker("", selection: bindingObturadorRua) {

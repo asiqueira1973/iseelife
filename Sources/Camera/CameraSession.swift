@@ -47,6 +47,13 @@ final class CameraSession: NSObject, ObservableObject {
     // Formato da foto no Rua (config proporcao_rua_3x2). O Pro é sempre 4:3 (quadro cheio).
     @Published var proporcaoRua3x2 = true
     var cortar3x2: Bool { proporcaoRua3x2 && !modoProAtivo }
+    // Resolução da foto (config resolucao_maxima, padrão LIGADO). Nada fixo: `mpNativo`/`mpMaximo`
+    // vêm de supportedMaxPhotoDimensions da lente ativa; a opção só aparece se houver uma
+    // resolução acima da nativa (`temResolucaoMaxima`).
+    @Published var resolucaoMaxima = true
+    @Published private(set) var temResolucaoMaxima = false
+    @Published private(set) var mpNativo = 0
+    @Published private(set) var mpMaximo = 0
     // Valores atuais dos controles manuais (Modo Pro) — refletidos em texto ao lado do slider.
     @Published var isoAtual: Float = 100
     @Published var isoRange: ClosedRange<Float> = 50...3200
@@ -256,20 +263,32 @@ final class CameraSession: NSObject, ObservableObject {
     }
 
     // Resolução da foto real (AVCapturePhotoOutput). Necessário com .inputPriority (o .photo
-    // maximizava sozinho). Pede a resolução NATIVA do formato ativo: a opção de
-    // supportedMaxPhotoDimensions igual ao frame do formato (ou a menor acima dele). Nada fixo: vem do
-    // aparelho. Investigação de 28/11/2026 no iPhone 17e: as opções maiores (24/48MP) são anunciadas,
-    // mas pedir 24MP resolve em 12MP para apps de terceiros (o app Moment também sai em 12MP) —
-    // pedir acima do nativo só custa tempo de processamento.
+    // maximizava sozinho). Sem número fixo — tudo de supportedMaxPhotoDimensions do formato ativo:
+    //  - nativa = a opção igual ao frame do formato (ou a menor acima dele);
+    //  - máxima = a maior opção; usada quando `resolucaoMaxima` está ligado (padrão).
+    // Investigação de 28/11/2026 no iPhone 17e (opções 12/24/48MP): pedir 24MP resolve em 12MP para
+    // apps de terceiros (24MP só sai com processamento adiado, que termina a foto na Fototeca e
+    // impediria aplicar a receita); 48MP sai de verdade. Por isso a escolha é nativa x máxima.
     func aplicarMaxPhotoDimensions() {
         guard #available(iOS 16.0, *), let device = currentDevice else { return }
         // Só toca no photoOutput se ele JÁ estiver conectado à sessão (senão lança exceção/crash).
         guard session.outputs.contains(photoOutput) else { return }
         func area(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
+        func mp(_ d: CMVideoDimensions) -> Int { Int((Double(area(d)) / 1_000_000).rounded()) }
         let video = area(CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription))
         let todas = device.activeFormat.supportedMaxPhotoDimensions.sorted { area($0) < area($1) }
-        guard let alvo = todas.first(where: { area($0) >= video }) ?? todas.last else { return }
-        photoOutput.maxPhotoDimensions = alvo
+        guard let maxima = todas.last else { return }
+        let nativa = todas.first(where: { area($0) >= video }) ?? maxima
+        temResolucaoMaxima = area(maxima) > area(nativa)
+        mpNativo = mp(nativa)
+        mpMaximo = mp(maxima)
+        photoOutput.maxPhotoDimensions = (temResolucaoMaxima && resolucaoMaxima) ? maxima : nativa
+    }
+
+    // UI (Configurações): liga/desliga a resolução máxima e reaplica na hora.
+    func definirResolucaoMaxima(_ ligado: Bool) {
+        resolucaoMaxima = ligado
+        aplicarMaxPhotoDimensions()
     }
 
     // MARK: - Zoom / distância focal (Rua)

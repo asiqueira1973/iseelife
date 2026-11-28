@@ -477,10 +477,11 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
    iOS 18+ (onde `isShutterSoundSuppressionSupported`), o silencioso usa `AVCapturePhotoOutput`
    com `isShutterSoundSuppressionEnabled` (resolução cheia); no iOS 17 ou em país que exige o som
    (Japão), cai no **frame-grab** do vídeo (12MP). OFF = `AVCapturePhotoOutput` com som.
-   **Resolução da foto — SEM número fixo no código:** pede a resolução NATIVA do formato ativo (a
-   opção de `supportedMaxPhotoDimensions` igual ao frame do formato). Investigação no iPhone 17e
-   (28/11/2026): pedir 24MP resolve em 12MP para apps de terceiros (o Moment também sai em 12MP);
-   por isso não há opção de MP nas Configurações.
+   **Resolução da foto — SEM número fixo no código:** de `supportedMaxPhotoDimensions` do formato
+   ativo: **máxima** (a maior, ex. 48MP no 17e) com `resolucao_maxima` ligado — **padrão** — ou a
+   **nativa** do formato (ex. 12MP). Investigação no 17e (28/11/2026): pedir 24MP resolve em 12MP p/
+   apps de terceiros (o Moment também sai em 12MP); 24MP só com processamento adiado, que termina a
+   foto na Fototeca e impediria aplicar a receita — descartado.
 5. **Modo Rua usa prioridade de obturador** (obturador fixo + ISO auto, loop em `CameraSession`),
    não exposição totalmente automática como dizia a seção 3 original.
 6. **O projeto Xcode é gerado por XcodeGen** (`project.yml` é a fonte; o `.xcodeproj` é derivado e
@@ -523,8 +524,10 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
   recortado p/ o quadro cheio.
 - JPEG final leva o **EXIF da câmera** (modelo, lente, ISO, obturador) — a Fotos mostrava
   "No camera information".
-- Resolução: a nativa do formato (12MP no 13 mini e no 17e). Opção "Resolução máxima" e o
-  diagnóstico temporário (builds 19–22) foram REMOVIDOS antes da loja.
+- **"Resolução máxima (N MP)"** nas Configurações, **ligada por padrão** (campo
+  `configuracao_usuario.resolucao_maxima`, default true): 48MP no 17e; desligada, a nativa (12MP).
+  Só aparece se a lente tiver resolução acima da nativa (não aparece no 13 mini). O diagnóstico
+  temporário (builds 19–22) foi REMOVIDO antes da loja.
 
 ### Backlog (futuro, não crítico)
 - App Shortcut "Disparar" (AppShortcutsProvider). · Control nativo da Tela de Bloqueio (target

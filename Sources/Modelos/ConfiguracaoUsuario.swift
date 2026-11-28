@@ -70,6 +70,11 @@ final class ConfiguracaoUsuario {
     // para migração SwiftData aditiva e automática.
     var proporcaoRua3x2: Bool = true
 
+    // resolucao_maxima — foto na MAIOR resolução que a lente oferece (ex.: 48MP no 17e) em vez da
+    // nativa do formato (ex.: 12MP). Padrão ligado. Valores vêm do aparelho. Default inline (true)
+    // para migração SwiftData aditiva e automática.
+    var resolucaoMaxima: Bool = true
+
     // cria a linha única com os defaults exatos da seção 7 / DBML.
     init(
         id: UUID = UUID(),
@@ -87,7 +92,8 @@ final class ConfiguracaoUsuario {
         ruaObturadorDenominador: Int? = nil,
         fotosGratisUsadas: Int = 0,
         focalRuaMm: Int = 28,
-        proporcaoRua3x2: Bool = true
+        proporcaoRua3x2: Bool = true,
+        resolucaoMaxima: Bool = true
     ) {
         self.id = id
         self.idiomaPreferido = idiomaPreferido
@@ -105,5 +111,6 @@ final class ConfiguracaoUsuario {
         self.fotosGratisUsadas = fotosGratisUsadas
         self.focalRuaMm = focalRuaMm
         self.proporcaoRua3x2 = proporcaoRua3x2
+        self.resolucaoMaxima = resolucaoMaxima
     }
 }

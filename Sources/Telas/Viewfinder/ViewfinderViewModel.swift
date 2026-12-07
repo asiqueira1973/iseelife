@@ -17,7 +17,9 @@ final class ViewfinderViewModel: ObservableObject {
     let store: StoreManager
     private let context: ModelContext
     let config: ConfiguracaoUsuario
-    let receitas: [Receita]
+    @Published private(set) var receitas: [Receita]
+    @Published var importandoLUT = false
+    @Published var mensagemLUT: String?               // resultado da importação com problema
 
     @Published var modo: ModoCaptura
     @Published var receitaAtiva: Receita
@@ -99,6 +101,60 @@ final class ViewfinderViewModel: ObservableObject {
         // No Rua, trocar de receita dá um "refresh": foco/WB voltam pro automático, para não
         // carregar ajustes manuais feitos no Pro (v1.1).
         if modo == .rua { camera.resetarFocoWBContinuo() }
+    }
+
+    // MARK: - LUTs importadas pelo usuário (v1.5, grátis: fora do paywall)
+
+    // Lê e converte fora da main (65³ tem 275 mil linhas); grava cada LUT como receita do usuário.
+    func importarLUTs(_ urls: [URL]) {
+        guard !importandoLUT, !urls.isEmpty else { return }
+        importandoLUT = true
+        Task {
+            var falhas: [String] = []
+            for url in urls {
+                let arquivo = url.lastPathComponent
+                let resultado = await Task.detached(priority: .userInitiated) { () -> Result<Data, CubeLUT.Erro> in
+                    let acesso = url.startAccessingSecurityScopedResource()
+                    defer { if acesso { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let tamanho = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                        guard tamanho <= CubeLUT.tamanhoMaximo else { return .failure(.grandeDemais) }
+                        return .success(try CubeLUT(dados: Data(contentsOf: url), nomeArquivo: arquivo).cuboDoApp())
+                    } catch { return .failure((error as? CubeLUT.Erro) ?? .invalido) }
+                }.value
+                switch resultado {
+                case .success(let cubo): adicionarLUT(nome: CubeLUT.nomeSugerido(arquivo), cubo: cubo)
+                case .failure(let erro): falhas.append("\(CubeLUT.nomeSugerido(arquivo)): \(L(erro.chave))")
+                }
+            }
+            importandoLUT = false
+            if !falhas.isEmpty { mensagemLUT = falhas.joined(separator: "\n\n") }
+        }
+    }
+
+    private func adicionarLUT(nome: String, cubo: Data) {
+        var final = nome, n = 2
+        while receitas.contains(where: { $0.nomeExibicao == final }) { final = "\(nome) \(n)"; n += 1 }
+        // Ordem a partir de 100: sempre depois das receitas do app, mesmo que o catálogo cresça.
+        let ordem = max(99, receitas.map(\.ordemExibicao).max() ?? 0) + 1
+        let nova = Receita(nomeExibicao: final, inspiracao: "LUT importada", highlight: 0, shadow: 0,
+                           saturacao: 0, temperaturaWbKelvin: nil, tintaWb: 0, intensidadeGrao: .nenhum,
+                           nitidez: 0, monocromatico: false, filtroMono: nil, ordemExibicao: ordem,
+                           criadaPeloUsuario: true, cuboImportado: cubo)
+        context.insert(nova)
+        receitas.append(nova)
+        selecionarReceita(nova)
+    }
+
+    // Tira da tela antes de apagar do banco: ler um objeto SwiftData apagado derruba o app.
+    func apagarLUT(_ receita: Receita) {
+        guard receita.criadaPeloUsuario else { return }
+        if receita.id == receitaAtiva.id, let neutra = receitas.first { selecionarReceita(neutra) }
+        receitas.removeAll { $0.id == receita.id }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [context] in
+            context.delete(receita)
+            try? context.save()
+        }
     }
 
     // MARK: - Distância focal no Modo Rua (enhancement pós-spec)

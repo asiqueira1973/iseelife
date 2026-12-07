@@ -18,8 +18,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: XGZW6Y6K25          # team de assinatura reaproveitado (spec 4)
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.4.2"            # 1.4.2 = foto na resolução do aparelho (24MP no 17e) + opção resolução máxima + EXIF
-    CURRENT_PROJECT_VERSION: "23"         # build 23: resolução máxima do aparelho por padrão (48MP no 17e), sem diagnóstico
+    MARKETING_VERSION: "1.5.0"            # 1.5.0 = importar LUT (.cube) + Slide Suave + catálogo enxuto
+    CURRENT_PROJECT_VERSION: "24"         # build 24: primeira da 1.5.0
     CODE_SIGN_STYLE: Automatic
     # #Predicate/consultas SwiftData geram warnings de concorrência (código da Apple);
     # mantém em minimal, mesmo racional dos outros apps.

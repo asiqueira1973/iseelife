@@ -19,12 +19,9 @@ enum Estilo {
         if receita.monocromatico { return Color(white: 0.32) } // Mono -> cinza neutro
         switch receita.nomeExibicao {
         case "Neutra":   return Color(white: 0.55) // raw -> cinza neutro claro
-        case "Classic":  return Color(red: 0.30, green: 0.22, blue: 0.13) // âmbar quente
+        case "Slide Suave": return Color(red: 0.16, green: 0.27, blue: 0.40) // azul vivo de slide
         case "Soft":     return Color(red: 0.20, green: 0.24, blue: 0.30) // azul frio
         case "Retrato 400":     return Color(red: 0.34, green: 0.26, blue: 0.20) // negativo de retrato, quente
-        case "Color Film":      return Color(red: 0.30, green: 0.28, blue: 0.22) // natural, levemente quente
-        case "Americana Color": return Color(red: 0.34, green: 0.22, blue: 0.16) // positive film quente/saturado
-        case "Analog Film":     return Color(red: 0.20, green: 0.28, blue: 0.24) // saturado, hue deslocado
         default:         return Color(white: 0.25)
         }
     }

@@ -27,8 +27,10 @@ Table receita {
   monocromatico bool [not null, default: false]
   filtro_mono filtro_mono
   ordem_exibicao int [not null]
+  tabela_cor varchar [note: 'nulo = sem tabela; slideSuave']
+  cubo_importado blob [note: 'nulo no catálogo; tabela 33³ de LUT importada pelo usuário']
 
-  Note: 'Catálogo fixo de receitas (film simulation) — seed no primeiro lançamento, somente leitura no MVP. 4 linhas: Classic, Soft, Mono, Positivo.'
+  Note: 'Catálogo fixo de receitas (film simulation) — seed no primeiro lançamento, somente leitura no MVP. 6 linhas: Neutra, Slide Suave, Soft, Retrato 400, Monochrome Film, Black & White Negative. LUTs importadas pelo usuário entram como linhas extras (criada_pelo_usuario).'
 }
 
 enum idioma_preferido {

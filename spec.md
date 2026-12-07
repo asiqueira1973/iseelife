@@ -529,6 +529,15 @@ os pontos que **não podem ser quebrados** numa manutenção futura.
   Só aparece se a lente tiver resolução acima da nativa (não aparece no 13 mini). O diagnóstico
   temporário (builds 19–22) foi REMOVIDO antes da loja.
 
+### v1.5.0 (build 24) — importar LUT + "Slide Suave" + catálogo enxuto (06/12/2026, validada no device)
+- **Entra "Slide Suave":** visual de filme slide de retrato, com tabela de cor por matiz gerada em
+  código (campo opcional `receita.tabela_cor`). Detalhes na DOCUMENTACAO-TECNICA.
+- **Saem** Classic, Color Film, Americana Color e Analog Film. Catálogo: Neutra, Slide Suave, Soft,
+  Retrato 400, Monochrome Film, Black & White Negative. Android ainda não acompanha.
+- **Importar LUT (.cube)** pelo "+" do carrossel, com link para o site da Fujifilm e opção
+  de apagar (campo opcional `receita.cubo_importado`). Nenhuma LUT de terceiros vai no app.
+  **Grátis** (decisão do Alexandre): o limite segue sendo só a cota de 10 fotos e a compra única.
+
 ### Backlog (futuro, não crítico)
 - App Shortcut "Disparar" (AppShortcutsProvider). · Control nativo da Tela de Bloqueio (target
   Xcode nativo). · Calibrar/reativar Zebra/Peaking. · Itens do roadmap seção 28.

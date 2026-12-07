@@ -19,6 +19,18 @@
 "recipes_title" = "Receitas";
 "close" = "Fechar";
 "recipes_live_note" = "As miniaturas são preview ao vivo da câmera.";
+"lut_import" = "Importar LUT (.cube)";
+"lut_importing" = "Importando…";
+"lut_hint" = "Aceita LUT para foto (Rec.709/sRGB) e LUT F-Log ou F-Log2, com resultado aproximado.";
+"lut_fuji_link" = "LUTs no site da Fujifilm";
+"lut_fuji_hint" = "Baixe o pacote da GFX ETERNA 55, abra o .zip no app Arquivos e importe as LUTs F-Log2 de 33 grid. O I See Life não tem vínculo com a Fujifilm.";
+"lut_error_title" = "Não deu para importar";
+"lut_error_invalid" = "O arquivo não é uma LUT 3D .cube válida.";
+"lut_error_size" = "O arquivo passa de 20 MB.";
+"lut_error_log" = "Esta LUT é para um tipo de vídeo log que o app não converte. Use a versão Rec.709, F-Log ou F-Log2.";
+"lut_delete_title" = "Apagar esta LUT?";
+"lut_delete" = "Apagar";
+"cancel" = "Cancelar";
 
 /* Painel do Modo Pro (tela 04, épico 8.2) */
 "pro_iso" = "ISO";

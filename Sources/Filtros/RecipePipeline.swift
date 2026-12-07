@@ -4,10 +4,10 @@
 // (MetalCameraPreview) e na captura final antes de codificar o JPEG — garantindo que "a
 // receita ativa no momento do disparo é a que é aplicada ao JPEG final" (critério 8.4 / 11.3).
 //
-// Ordem da cadeia: white balance -> curva de tom (highlight/shadow) -> saturação/monocromático
+// Ordem da cadeia: white balance -> curva de tom (highlight/shadow) -> tabela de cor -> saturação/monocromático
 // -> nitidez -> grão. O grão vem por último para assentar sobre a imagem já tonalizada.
 //
-// Não existe caminho "sem filtro": a receita de ordem 1 ("Classic") é o padrão neutro-relativo
+// Não existe caminho "sem filtro": a receita de ordem 1 ("Neutra") é o padrão
 // (regra 11.3). O `forceMonochrome` é usado só pelo preview P&B do Modo Rua (config
 // preview_pb_ativado) e NÃO afeta o arquivo salvo — só receitas com monocromatico=true afetam.
 
@@ -36,6 +36,8 @@ struct RecipeValues {
     let efeitoColorChromeAzul: EfeitoColorChrome
     let clareza: Int                 // contraste local -4..+4
     let tamanhoGrao: TamanhoGrao
+    let tabelaCor: TabelaCor?        // tratamento por matiz (ColorTable)
+    let cuboImportado: Data?         // LUT importada pelo usuário (CubeLUT)
 
     // true quando a receita não altera nada (todos os parâmetros neutros) — a "Neutra"/raw.
     var ehNeutra: Bool {
@@ -43,6 +45,7 @@ struct RecipeValues {
             && tintaWb == 0 && intensidadeGrao == .nenhum && nitidez == 0 && !monocromatico
             && ajusteVermelho == 0 && ajusteAzul == 0
             && efeitoColorChrome == .desligado && efeitoColorChromeAzul == .desligado && clareza == 0
+            && tabelaCor == nil && cuboImportado == nil
     }
 
     // Cópia a partir da entidade SwiftData (lida na main/contexto do modelo). highlight/shadow/
@@ -63,6 +66,8 @@ struct RecipeValues {
         self.efeitoColorChromeAzul = receita.efeitoColorChromeAzul
         self.clareza = receita.clareza
         self.tamanhoGrao = receita.tamanhoGrao
+        self.tabelaCor = receita.tabelaCor
+        self.cuboImportado = receita.cuboImportado
     }
 }
 
@@ -86,6 +91,8 @@ struct RecipePipeline {
         image = applyWhiteBalance(recipe, to: image)          // regra 11.2 — temp/tinta (verde/magenta)
         image = applyRedBlueShift(recipe, to: image)          // v1.1 — WB shift vermelho/azul
         image = applyToneCurve(recipe, to: image)             // regra 11.2 — highlight/shadow
+        if let tabela = recipe.tabelaCor { image = ColorTable.aplicar(tabela, to: image) } // cor por matiz
+        if let cubo = recipe.cuboImportado { image = ColorTable.aplicar(cubo: cubo, to: image) } // LUT do usuário
         image = applyColor(recipe, to: image, forceMonochrome: forceMonochrome) // saturação/mono
         image = applyColorChrome(recipe, to: image)           // v1.1 — compressão de saturados
         image = applyClareza(recipe, to: image)               // v1.1 — contraste local

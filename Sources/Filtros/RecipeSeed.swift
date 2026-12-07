@@ -9,7 +9,7 @@
 //
 // Convenção de temperatura_wb_kelvin: é o Kelvin ASSUMIDO da cena (como o dial de WB de uma
 // câmera). Valor BAIXO esfria/azula o resultado; valor ALTO esquenta — por isso Soft "fria"
-// = 2650K (explícito no spec) e Classic "quente" = Kelvin alto. nil = segue o WB automático
+// = 2650K (explícito no spec). nil = segue o WB automático
 // do sensor, sem shift (regra 11.2).
 
 import Foundation
@@ -21,12 +21,13 @@ enum RecipeSeed {
     // app, não do usuário — então SEMPRE reflete os valores canônicos do código. Faz upsert por
     // `nomeExibicao` (a identidade estável da receita): insere o que falta e atualiza in-place o
     // que existe, mantendo o mesmo `id` — assim `configuracao_usuario.receitaAtivaID` continua
-    // válido mesmo quando a ORDEM muda (ex.: ao inserir "Neutra" na frente, "Classic" continua
+    // válido mesmo quando a ORDEM muda (ex.: ao inserir "Neutra" na frente, "Soft" continua
     // sendo o mesmo objeto, só muda a ordem_exibicao). Ajustes de receita propagam na próxima
     // abertura, mesmo em app já instalado.
     static func sincronizarCatalogo(context: ModelContext) {
         let existentes = (try? context.fetch(FetchDescriptor<Receita>())) ?? []
-        let porNome = Dictionary(existentes.map { ($0.nomeExibicao, $0) }, uniquingKeysWith: { a, _ in a })
+        // Só as fixas: uma LUT importada com o nome de uma receita do app não pode ser sobrescrita.
+        let porNome = Dictionary(existentes.filter { !$0.criadaPeloUsuario }.map { ($0.nomeExibicao, $0) }, uniquingKeysWith: { a, _ in a })
 
         for canonica in receitasPadrao() {
             if let atual = porNome[canonica.nomeExibicao] {
@@ -48,6 +49,7 @@ enum RecipeSeed {
                 atual.clareza = canonica.clareza
                 atual.tamanhoGrao = canonica.tamanhoGrao
                 atual.criadaPeloUsuario = canonica.criadaPeloUsuario
+                atual.tabelaCor = canonica.tabelaCor
             } else {
                 context.insert(canonica)
             }
@@ -63,11 +65,11 @@ enum RecipeSeed {
         try? context.save()
     }
 
-    // Catálogo fixo (v1.2). Ordem 1 = "Neutra" (imagem crua do iPhone, padrão). Depois: Classic,
-    // Soft, Retrato 400 (Fuji, aprovada no TestFlight) e 5 receitas inspiradas na Ricoh GR III
-    // (Color Film, Americana Color, Analog Film, Monochrome Film, Black & White Negative).
-    // Removidas em v1.2: Mono, Positivo, Vívida, Retrato 800 (o sincronizarCatalogo apaga as
-    // não-canônicas na próxima abertura). Enhancement pós-spec pedido pelo Alexandre no device.
+    // Catálogo fixo. Ordem 1 = "Neutra" (imagem crua do iPhone, padrão). Depois: Slide Suave (tabela
+    // de cor própria), Soft, Retrato 400 e as 2 P&B inspiradas na Ricoh GR III (Monochrome Film e
+    // Black & White Negative). Removidas a pedido do Alexandre em 06/12/2026: Classic, Color Film,
+    // Americana Color e Analog Film (o sincronizarCatalogo apaga as não-canônicas na próxima
+    // abertura; quem usava uma delas volta para a Neutra).
     static func receitasPadrao() -> [Receita] {
         [
             // "Neutra" — imagem crua, SEM receita. Todos os parâmetros neutros: o RecipePipeline
@@ -87,20 +89,23 @@ enum RecipeSeed {
                 filtroMono: nil,
                 ordemExibicao: 1
             ),
-            // "Classic" — insp. Fuji Classic Chrome. WB "quente" => 7000K.
+            // "Slide Suave" — filme slide de retrato: cores vivas (azul e tons escuros de pele), pele
+            // clara contida, cinzas neutros. Todo o caráter vem da tabela por matiz (ColorTable);
+            // os parâmetros globais ficam zerados de propósito. Nome sem marca de terceiro.
             Receita(
-                nomeExibicao: "Classic",
-                inspiracao: "Classic Chrome",
-                highlight: -2,  // -1,0 em meio-passo ×2
-                shadow: 2,      // +1,0
-                saturacao: 4,   // +2,0
-                temperaturaWbKelvin: 7000,   // "quente" (qualitativo no spec) -> Kelvin alto
+                nomeExibicao: "Slide Suave",
+                inspiracao: "Filme slide de retrato",
+                highlight: 0,
+                shadow: 0,
+                saturacao: 0,
+                temperaturaWbKelvin: nil,
                 tintaWb: 0,
-                intensidadeGrao: .fraco,
-                nitidez: 2,
+                intensidadeGrao: .nenhum,
+                nitidez: 0,
                 monocromatico: false,
                 filtroMono: nil,
-                ordemExibicao: 2
+                ordemExibicao: 2,
+                tabelaCor: .slideSuave
             ),
             // "Soft" — insp. Astia/Soft. AJUSTE VISUAL (device, a pedido do Alexandre): o spec
             // dava WB 2650K + tint -8, que juntos deixavam a receita verde-teal — longe do
@@ -157,70 +162,6 @@ enum RecipeSeed {
             //   • WB: usa CT quando informado; a compensação A/G (âmbar/verde) vira ajuste R/B + tinta.
             // Hue, High/Low Key e Contrast base ficam de fora (sem campo). hl/sh/sat em MEIO-PASSO ×2.
 
-            // "Color Film" — Effect Standard, natural com sombras suaves (Contrast Shadow -4).
-            Receita(
-                nomeExibicao: "Color Film",
-                inspiracao: "Ricoh GR — Standard",
-                highlight: 4,                 // Contrast (Highlight) +2  -> +2 ×2
-                shadow: -8,                   // Contrast (Shadow) -4     -> -4 ×2
-                saturacao: 2,                 // Saturation +1            -> +1 ×2
-                temperaturaWbKelvin: nil,     // WB Auto (AWB) -> segue sensor; calor vai no R/B
-                tintaWb: -1,                  // WB comp G:2 (verde leve)
-                intensidadeGrao: .nenhum,     // Grain não especificado
-                nitidez: 1,                   // Sharpness +1
-                monocromatico: false,
-                filtroMono: nil,
-                ordemExibicao: 5,
-                ajusteVermelho: 5,            // WB comp A:9 (âmbar/quente)
-                ajusteAzul: -5,
-                efeitoColorChrome: .desligado,
-                efeitoColorChromeAzul: .desligado,
-                clareza: -1                   // Clarity -1
-            ),
-
-            // "Americana Color" — Positive Film, saturada e contrastada, WB quente (CT 5250K).
-            Receita(
-                nomeExibicao: "Americana Color",
-                inspiracao: "Ricoh GR — Positive Film",
-                highlight: -6,                // Contrast (Highlight) -3  -> -3 ×2
-                shadow: 8,                    // Contrast (Shadow) +4     -> +4 ×2
-                saturacao: 4,                 // Saturation +2            -> +2 ×2
-                temperaturaWbKelvin: 5250,    // CT 5250K
-                tintaWb: -3,                  // WB comp G:5 (verde)
-                intensidadeGrao: .nenhum,
-                nitidez: 1,                   // Sharpness +1
-                monocromatico: false,
-                filtroMono: nil,
-                ordemExibicao: 6,
-                ajusteVermelho: 5,            // WB comp A:10 (âmbar) sobre o CT
-                ajusteAzul: -5,
-                efeitoColorChrome: .fraco,    // Positive Film comprime tons saturados (aprox.)
-                efeitoColorChromeAzul: .desligado,
-                clareza: 2                    // Clarity +2
-            ),
-
-            // "Analog Film" — Positive Film bem saturada (Sat +4), Hue -4 (sem campo -> aproximado
-            // só pela saturação/WB), WB 6300K.
-            Receita(
-                nomeExibicao: "Analog Film",
-                inspiracao: "Ricoh GR — Positive Film",
-                highlight: -8,                // Contrast (Highlight) -4  -> -4 ×2
-                shadow: 8,                    // Contrast (Shadow) +4     -> +4 ×2
-                saturacao: 8,                 // Saturation +4            -> +4 ×2
-                temperaturaWbKelvin: 6300,    // CT 6300K
-                tintaWb: -3,                  // WB comp G:6 (verde)
-                intensidadeGrao: .nenhum,
-                nitidez: 0,                   // Sharpness 0
-                monocromatico: false,
-                filtroMono: nil,
-                ordemExibicao: 7,
-                ajusteVermelho: 1,            // WB comp A:1 (âmbar leve)
-                ajusteAzul: -1,
-                efeitoColorChrome: .fraco,    // Positive Film (aprox.)
-                efeitoColorChromeAzul: .desligado,
-                clareza: -2                   // Clarity -2
-            ),
-
             // "Monochrome Film" — BW Monotone, contraste baixo (Contrast Highlight/Shadow -4/-4),
             // grão leve. Filter Effect 2 sem mapa limpo -> sem filtro.
             Receita(
@@ -235,7 +176,7 @@ enum RecipeSeed {
                 nitidez: 1,                   // Sharpness +1
                 monocromatico: true,
                 filtroMono: nil,              // Filter Effect 2 (sem mapa) -> nenhum
-                ordemExibicao: 8,
+                ordemExibicao: 5,
                 clareza: 2,                   // Clarity +2
                 tamanhoGrao: .pequeno
             ),
@@ -254,7 +195,7 @@ enum RecipeSeed {
                 nitidez: -1,                  // Sharpness -1
                 monocromatico: true,
                 filtroMono: nil,              // Filter Effect Off
-                ordemExibicao: 9,
+                ordemExibicao: 6,
                 clareza: 2,                   // Clarity +2
                 tamanhoGrao: .pequeno
             ),

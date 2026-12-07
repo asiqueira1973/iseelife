@@ -57,3 +57,9 @@ enum TamanhoGrao: String, Codable, CaseIterable {
     case pequeno
     case grande
 }
+
+// tabela_cor — tabela de cor por matiz gerada em código (ColorTable.swift). Na receita o campo é
+// opcional: nil = só os parâmetros globais (comportamento de todas as receitas anteriores).
+enum TabelaCor: String, Codable, CaseIterable {
+    case slideSuave
+}

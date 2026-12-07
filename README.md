@@ -16,6 +16,7 @@ App de câmera para iPhone com pegada de fotografia de rua: abre rápido, dispar
 
 - Dois modos: **Modo Rua** (ágil, quase sem interface, prioridade de obturador com ISO automático) e **Modo Pro** (controle manual de ISO, obturador, exposição, foco e balanço de branco).
 - Receitas de cor e de preto e branco inspiradas em simulações de filme, aplicadas em tempo real no visor e na captura, além da receita Neutra (sem filtro).
+- Importação de LUTs `.cube` do próprio usuário (Rec.709/sRGB, F-Log e F-Log2), usadas como receita no visor e na foto.
 - Seletor de distância focal (28, 35 e 40 mm) no Modo Rua.
 - Disparo pelo botão na tela (no toque) ou pelos botões de volume; captura silenciosa por padrão.
 - Atalho de câmera na Tela de Bloqueio e Quick Action no ícone do app.

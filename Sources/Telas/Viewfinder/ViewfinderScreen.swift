@@ -100,7 +100,9 @@ struct ViewfinderScreen: View {
             RecipeSelectorSheet(
                 receitas: vm.receitas, ativa: vm.receitaAtiva, camera: camera,
                 aoSelecionar: { vm.selecionarReceita($0); vm.mostrandoSeletor = false },
-                aoFechar: { vm.mostrandoSeletor = false }
+                aoFechar: { vm.mostrandoSeletor = false },
+                importando: vm.importandoLUT, mensagem: $vm.mensagemLUT,
+                aoImportar: { vm.importarLUTs($0) }, aoApagar: { vm.apagarLUT($0) }
             )
             .presentationDetents([.large])
         }
@@ -171,7 +173,8 @@ struct ViewfinderScreen: View {
                 }
                 RecipeCarousel(
                     receitas: vm.receitas, ativa: vm.receitaAtiva, camera: camera,
-                    aoSelecionar: { vm.selecionarReceita($0) }
+                    aoSelecionar: { vm.selecionarReceita($0) },
+                    aoAdicionar: { vm.mostrandoSeletor = true }
                 )
                 .padding(.horizontal, 12)
                 .onLongPressGesture { vm.mostrandoSeletor = true } // abre o seletor expandido

@@ -43,13 +43,13 @@ atualizada in-place; nunca excluída pelo usuário no MVP.
 
 ### `receita` — `Receita.swift`
 
-Catálogo fixo de 4 receitas de cor, inserido por seed na primeira execução, somente-leitura
+Catálogo fixo de 6 receitas, inserido por seed na primeira execução, somente-leitura
 no MVP. Cada campo alimenta o pipeline Core Image (regra 11.2/11.3).
 
 | Campo | Tipo | Significado |
 |---|---|---|
 | `id` | UUID (pk) | Identificador. |
-| `nomeExibicao` | String | Rótulo na UI ("Classic", "Soft", "Mono", "Positivo"). |
+| `nomeExibicao` | String | Rótulo na UI ("Neutra", "Slide Suave", "Soft"…). |
 | `inspiracao` | String | Referência interna (não exibida como marca de terceiro). |
 | `highlight` | Int (meio-passo ×2) | Curva de tom nas altas luzes. Guardado ×2 (v1.1). |
 | `shadow` | Int (meio-passo ×2) | Curva de tom nas sombras. Guardado ×2. |
@@ -68,6 +68,8 @@ no MVP. Cada campo alimenta o pipeline Core Image (regra 11.2/11.3).
 | `clareza` | Int -4…+4 (v1.1) | Contraste local (diferente de nitidez). |
 | `tamanhoGrao` | `TamanhoGrao` (v1.1) | Tamanho do grão: pequeno/grande. |
 | `criadaPeloUsuario` | Bool (v1.1) | false no catálogo fixo; prepara receitas customizadas (roadmap). |
+| `tabelaCor` | `TabelaCor?` | Tratamento de cor por matiz (`ColorTable`); nulo = sem tabela. **Opcional de propósito:** na migração o SwiftData deixa o campo nulo e um enum não opcional derruba o app ao abrir. |
+| `cuboImportado` | `Data?` (externalStorage) | Tabela 33³ já convertida de uma LUT importada pelo usuário; nulo nas receitas do catálogo. Vem junto de `criadaPeloUsuario = true` e ordem a partir de 100. |
 
 > **Meio-passo ×2 (v1.1):** para aceitar -1,5 / +0,5 sem trocar o tipo `Int` (o que quebraria a
 > migração SwiftData para quem já tem a v1 publicada), `highlight`/`shadow`/`saturacao` guardam o
@@ -75,22 +77,39 @@ no MVP. Cada campo alimenta o pipeline Core Image (regra 11.2/11.3).
 > inline no `@Model`, então a migração da v1 → v1.1 é **aditiva e automática**.
 
 Valores de seed (valor REAL; no store `hl/sh/sat` ficam ×2), em `Sources/Filtros/RecipeSeed.swift`.
-Ordem 1 = Neutra/raw (padrão). As 5 primeiras vêm da tabela 11.2 (Soft revisada); as 4 últimas
-são o enhancement v1.1 (inspiração em filmes clássicos, referência em `inspiracao`):
+Ordem 1 = Neutra/raw (padrão). Catálogo atual (06/12/2026):
 
-| Ordem | Receita | hl | sh | sat | temp WB | R/B | grão (força·tam) | nitidez | clareza | color chrome (Q·Az) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Neutra | 0 | 0 | 0 | nulo | 0/0 | nenhum | 0 | 0 | –·– |
-| 2 | Classic | -1 | +1 | +2 | 7000K | 0/0 | fraco·peq | +2 | 0 | –·– |
-| 3 | Soft | -2 | 0 | -2 | 5600K | 0/0 | nenhum | -1 | 0 | –·– |
-| 4 | Mono | -1 | +4 | 0 | nulo | 0/0 | forte·peq | -2 | 0 | –·– |
-| 5 | Positivo | -3 | +3 | +3 | 5000K | 0/0 | nenhum | 0 | 0 | –·– |
-| 6 | Vívida | 0 | +0,5 | +2 | 5500K | +2/-5 | fraco·peq | +1 | +3 | forte·– |
+| Ordem | Receita | hl | sh | sat | temp WB | R/B | grão (força·tam) | nitidez | clareza | color chrome (Q·Az) | tabela de cor |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Neutra | 0 | 0 | 0 | nulo | 0/0 | nenhum | 0 | 0 | –·– | – |
+| 2 | Slide Suave | 0 | 0 | 0 | nulo | 0/0 | nenhum | 0 | 0 | –·– | slideSuave |
+| 3 | Soft | -2 | 0 | -2 | 5600K | 0/0 | nenhum | -1 | 0 | –·– | – |
+| 4 | Retrato 400 | 0 | -2 | +2 | 5200K | +1/-6 | forte·peq | -2 | -2 | forte·– | – |
+| 5 | Monochrome Film (P&B) | -4 | -4 | 0 | nulo | 0/0 | fraco·peq | +1 | +2 | –·– | – |
+| 6 | Black & White Negative (P&B) | -4 | 0 | 0 | nulo | 0/0 | médio·peq | -1 | +2 | –·– | – |
 
-> **v1.1 — só a Vívida foi mantida.** As outras 3 receitas novas propostas (Retrô/Retrato/Dourada)
-> foram removidas após validação visual no device (só a Vívida convenceu). O `sincronizarCatalogo`
-> agora também **deleta** receitas fixas que saíram do catálogo (por `nomeExibicao`), respeitando
-> `criadaPeloUsuario`, então elas somem de quem já tinha instalado a versão de teste.
+> **Removidas em 06/12/2026** (não convenceram no uso): Classic, Color Film, Americana Color e
+> Analog Film. O `sincronizarCatalogo` **deleta** receitas fixas que saíram do catálogo (por
+> `nomeExibicao`), respeitando `criadaPeloUsuario`; quem usava uma delas volta para a Neutra.
+
+**"Slide Suave" e a tabela de cor** (`Sources/Filtros/ColorTable.swift`): visual de filme slide de
+retrato. Saturação global não serve, porque azul e tons escuros de pele ganham cor e a pele clara
+não. A tabela 3D (33³, Display P3) é calculada em Oklch no primeiro uso e aplicada com
+`CIColorCubeWithColorSpace`, no preview e no JPEG. Os valores são próprios; a 1ª
+calibração ficou igual à Neutra no iPhone, foi reforçada e aprovada no device em 06/12/2026.
+A LUT de github.com/abpy/FujifilmCameraProfiles serviu só para estudo: a licença é CC BY-NC-SA
+(não comercial), então nenhum arquivo dela pode entrar no app.
+
+**Importar LUT (v1.5.0, grátis)** (`Sources/Filtros/CubeLUT.swift`): o "+" no fim do carrossel
+abre o seletor, que importa arquivos `.cube` pelo app Arquivos.
+- Aceita LUT 3D de 2 a 65 pontos, até 20 MB. O tipo de entrada sai do nome/título do arquivo: foto
+  (Rec.709/sRGB), F-Log ou F-Log2. F-Log2C, S-Log e outros logs são recusados com explicação.
+- LUT de log espera vídeo log, não foto pronta. O app desfaz o contraste de forma aproximada, converte
+  para F-Gamut e log e só então aplica a LUT. O resultado **não é idêntico** ao da câmera, sobretudo
+  nos tons claros.
+- O resultado vira uma tabela 33³ em Display P3, aplicada no mesmo ponto da `tabelaCor`.
+- O app **não embute nem baixa** LUT da Fujifilm: só abre o site dela, e o usuário baixa e importa.
+  O pacote com as simulações (Astia, Classic Chrome, Classic Neg…) é o da GFX ETERNA 55.
 
 **"Neutra"** (enhancement): todos os parâmetros neutros — o `RecipePipeline` faz early-return e
 devolve o frame do sensor intacto (raw). É a `ordem 1`, o padrão neutro da regra 11.3. O
@@ -134,14 +153,14 @@ implementada:
 ### 11.2 — Parâmetros das 4 receitas
 - Seed em `Sources/Filtros/RecipeSeed.swift` (valores da tabela 11.2).
 - Aplicação em `Sources/Filtros/RecipePipeline.swift`: cadeia de `CIFilter` —
-  `temperatureAndTint` (WB) → `toneCurve` (highlight/shadow) → `colorControls`/`colorMatrix`
+  `temperatureAndTint` (WB) → `toneCurve` (highlight/shadow) → tabela de cor (se houver) → `colorControls`/`colorMatrix`
   (saturação ou monocromático + filtro colorido) → `sharpenLuminance`/`gaussianBlur` (nitidez)
   → grão procedural (`randomGenerator` + `softLightBlendMode`).
 
 ### 11.3 — Pipeline de captura
 - `Sources/Camera/CameraCapture.swift`: a mesma `RecipePipeline` que gera o preview é aplicada
   ao último frame cru na captura, antes de codificar o JPEG (`ciContext.jpegRepresentation`).
-- Não existe caminho "sem filtro": a receita de `ordemExibicao = 1` ("Classic") é o padrão
+- Não existe caminho "sem filtro": a receita de `ordemExibicao = 1` ("Neutra") é o padrão
   neutro-relativo — resolvido em `ViewfinderViewModel.init` e `RecipeSeed`.
 - O app não guarda cópia sem filtro: só o `Data` do JPEG final é produzido e salvo.
 

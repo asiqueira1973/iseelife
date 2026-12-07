@@ -12,7 +12,7 @@ final class Receita {
     // id: UUID [pk]
     var id: UUID
 
-    // nome_exibicao — rótulo mostrado no seletor (ex.: "Classic", "Soft", "Mono", "Positivo").
+    // nome_exibicao — rótulo mostrado no seletor (ex.: "Neutra", "Slide Suave", "Soft").
     var nomeExibicao: String
 
     // inspiracao — referência interna (NÃO exibida como marca de terceiro na UI — spec seção 7).
@@ -73,6 +73,15 @@ final class Receita {
     // customizadas (roadmap). Default false.
     var criadaPeloUsuario: Bool = false
 
+    // tabela_cor — tratamento por matiz (ColorTable); nil = sem tabela. TEM que ser opcional: ao
+    // migrar um banco existente o SwiftData deixa a coluna NULL (ignora o default inline do enum)
+    // e ler NULL como enum não opcional derruba o app na abertura.
+    var tabelaCor: TabelaCor?
+
+    // cubo_importado — LUT que o usuário importou, já convertida para o formato do app (CubeLUT).
+    // Só em receitas com criadaPeloUsuario = true. Opcional pelo mesmo motivo da migração acima.
+    @Attribute(.externalStorage) var cuboImportado: Data?
+
     init(
         id: UUID = UUID(),
         nomeExibicao: String,
@@ -93,7 +102,9 @@ final class Receita {
         efeitoColorChromeAzul: EfeitoColorChrome = .desligado,
         clareza: Int = 0,
         tamanhoGrao: TamanhoGrao = .pequeno,
-        criadaPeloUsuario: Bool = false
+        criadaPeloUsuario: Bool = false,
+        tabelaCor: TabelaCor? = nil,
+        cuboImportado: Data? = nil
     ) {
         self.id = id
         self.nomeExibicao = nomeExibicao
@@ -115,5 +126,7 @@ final class Receita {
         self.clareza = clareza
         self.tamanhoGrao = tamanhoGrao
         self.criadaPeloUsuario = criadaPeloUsuario
+        self.tabelaCor = tabelaCor
+        self.cuboImportado = cuboImportado
     }
 }

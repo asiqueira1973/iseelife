@@ -25,7 +25,7 @@ rua iOS, local-first, 100% offline, compra única. Bundle `com.dablab.iseelife`.
 O 1º app brasileiro de fotografia de rua. O filtro entra na hora do disparo e vira o arquivo final, sem edição depois. Rápido no Modo Rua, completo no Modo Pro.
 ```
 
-### Description (≤4000) — *(1527/4000)*
+### Description (≤4000) — *(1846/4000)*
 > Colar como texto puro. A App Store não renderiza markdown — os blocos em MAIÚSCULAS e os
 > traços "-" são intencionais (é assim que a Apple exibe listas simples).
 
@@ -35,23 +35,26 @@ O I See Life é o primeiro app brasileiro feito para fotografia de rua.
 A ideia é simples: a foto sai pronta na hora. O visual é aplicado no momento do disparo e vira o arquivo final. Nada de passar horas editando depois. É a filosofia out-of-the-camera: você escolhe a receita, aponta e dispara.
 
 RECEITAS COM CARÁTER
-Comece na Neutra (a imagem crua do iPhone, sem filtro) ou escolha um dos quatro visuais, aplicados ao vivo no visor e gravados direto no JPEG:
-- Classic: cores quentes, clima analógico
-- Soft: suave, contido, tons de pele bonitos
-- Mono: preto e branco contrastado
-- Positivo: verde e saturado, cara de slide de filme
+Comece na Neutra (sem filtro) ou escolha um dos visuais, aplicados ao vivo no visor e gravados direto no JPEG:
+- Slide Suave: azuis e verdes vivos, pele natural
+- Soft: suave e contido
+- Retrato 400: clima de negativo de retrato, com grão
+- Monochrome Film e Black & White Negative: preto e branco
+
+USE SUAS PRÓPRIAS LUTS
+Importe arquivos .cube e fotografe com eles como se fossem receitas do app, ao vivo no visor. Aceita LUTs para foto (Rec.709/sRGB) e também F-Log e F-Log2, com resultado aproximado.
 
 MODO RUA: UM TOQUE E ACABOU
 Abriu o app, já está pronto para fotografar. Sem menu no caminho até o clique. Toque na tela para travar o foco, dispare, e a foto vai direto para a sua Fototeca. Obturador silencioso por padrão. E, no iOS 18, adicione o atalho do I See Life à Central de Controle para abrir a câmera direto da tela de bloqueio.
 
 MODO PRO: CONTROLE TOTAL
-Quando quiser mandar na câmera: ISO, velocidade do obturador, exposição, foco e white balance na mão, com zebra e focus peaking para cravar a luz e o foco. E prioridade de obturador no Modo Rua: trave em 1/250, 1/500 ou 1/1000 e congele o movimento, sem foto tremida.
+Quando quiser mandar na câmera: ISO, velocidade do obturador, exposição, foco e white balance na mão. E prioridade de obturador no Modo Rua: trave em 1/250, 1/500 ou 1/1000 e congele o movimento, sem foto tremida.
 
 100% SEU, 100% OFFLINE
 Sem conta, sem cadastro, sem nuvem, sem anúncios. O app funciona inteiro sem internet e suas fotos nunca saem do seu iPhone.
 
 PAGUE UMA VEZ
-Compra única, sem assinatura. Baixe de graça, explore os modos e as receitas à vontade, e desbloqueie quando quiser salvar sua primeira foto.
+Compra única, sem assinatura. Baixe de graça, explore os modos, as receitas e as suas LUTs, e salve 10 fotos sem pagar. Gostou? Desbloqueie com um pagamento único.
 
 Fotografia de rua é sobre estar pronto para o instante. O I See Life tira tudo da frente para você só fotografar.
 ```
@@ -63,9 +66,16 @@ Fotografia de rua é sobre estar pronto para o instante. O I See Life tira tudo 
 street photography,filme,filtro,preto e branco,manual,obturador,foco,analogico,lomo,jpeg,fujifilm,GR
 ```
 
-### What's New / Notas da versão (1.0)
+### What's New / Notas da versão (1.5.0)
 ```
-Primeira versão do I See Life, o app de fotografia de rua com filtro na hora do disparo. Quatro receitas de cor, Modo Rua de um toque e Modo Pro com controle manual completo e prioridade de obturador. Sem assinatura, 100% offline.
+Agora você pode usar suas próprias LUTs na câmera.
+
+• Importe LUTs .cube: toque no + no fim das receitas, escolha o arquivo e o visual aparece ao vivo no visor e vai direto para a foto. É grátis.
+• Aceita LUTs para foto (Rec.709/sRGB) e também F-Log e F-Log2, com resultado aproximado.
+• Nova receita Slide Suave: azuis e verdes mais vivos, com tons de pele naturais, inspirada nos filmes slide de retrato.
+• Seleção de receitas mais enxuta: Neutra, Slide Suave, Soft, Retrato 400 e duas em preto e branco. Classic, Color Film, Americana Color e Analog Film saíram.
+
+Compra única, sem assinatura. Suas fotos e suas LUTs ficam só no seu iPhone.
 ```
 
 ---
@@ -148,7 +158,10 @@ StoreKit/App Store (o app não lida com dados de pagamento).
 O I See Life é um app de câmera de fotografia de rua, iOS apenas, 100% offline, sem conta ou login.
 
 COMO TESTAR A COMPRA (paywall):
-O app é gratuito para abrir e explorar — dá para trocar de modo (Rua/Pro), trocar de lente e trocar de receita sem comprar. O paywall aparece apenas na PRIMEIRA vez em que se tenta salvar uma foto (ao tocar no botão de disparo). Ao concluir a compra única (ambiente Sandbox), o app é desbloqueado e a foto que motivou o paywall é salva automaticamente na Fototeca, sem precisar disparar de novo. Há botão "Restaurar compra" no paywall e nas Configurações.
+O app é gratuito para abrir e explorar — dá para trocar de modo (Rua/Pro), trocar de lente e trocar de receita sem comprar. As 10 primeiras fotos são grátis. O paywall aparece ao tentar salvar a 11ª foto (ao tocar no botão de disparo). Ao concluir a compra única (ambiente Sandbox), o app é desbloqueado e a foto que motivou o paywall é salva automaticamente na Fototeca, sem precisar disparar de novo. Há botão "Restaurar compra" no paywall e nas Configurações.
+
+IMPORTAR LUT (novo na 1.5.0, grátis):
+No fim da lista de receitas, toque em "+" e em "Importar LUT (.cube)" para escolher um arquivo do app Arquivos. LUT é uma tabela de cor, em texto; não há código executável. O app não inclui nem baixa LUTs de terceiros. O link para o site da Fujifilm abre no Safari, e o app informa que não tem vínculo com a empresa.
 
 PERMISSÕES:
 - Câmera: pedida no onboarding, com descrição de uso no Info.plist (visor e captura).
@@ -177,7 +190,7 @@ adicional de export compliance.
 
 **Resposta: "No, it does not contain, show, or access third-party content."**
 
-As 4 receitas são aproximações estéticas próprias via Core Image (spec 11.2), não conteúdo
+As receitas são aproximações estéticas próprias via Core Image (spec 11.2), não conteúdo
 licenciado de terceiros. O app não embute fontes, imagens ou bancos de dados de terceiros. As
 fotos exibidas são as que o próprio usuário captura.
 
@@ -199,9 +212,9 @@ da Apple, mas tudo aponta para 4+.
 Nome:               10/30 caracteres   [OK]
 Subtítulo:          27/30 caracteres   [OK]
 Texto promocional: 160/170 caracteres  [OK]
-Descrição:        1527/4000 caracteres [OK]
+Descrição:        1846/4000 caracteres [OK]
 Keywords:          100/100 bytes       [OK]
-Notas da versão:   230/4000 caracteres [OK]
+Notas da versão:   643/4000 caracteres [OK]
 ```
 
 ---

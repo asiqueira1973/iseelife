@@ -1,0 +1,13 @@
+I See Life — What's New (versão 1.5.0)
+
+==============================================================================
+pt-BR (Português — Brasil)
+==============================================================================
+Agora você pode usar suas próprias LUTs na câmera.
+
+• Importe LUTs .cube: toque no + no fim das receitas, escolha o arquivo e o visual aparece ao vivo no visor e vai direto para a foto. É grátis.
+• Aceita LUTs para foto (Rec.709/sRGB) e também F-Log e F-Log2, com resultado aproximado.
+• Nova receita Slide Suave: azuis e verdes mais vivos, com tons de pele naturais, inspirada nos filmes slide de retrato.
+• Seleção de receitas mais enxuta: Neutra, Slide Suave, Soft, Retrato 400 e duas em preto e branco. Classic, Color Film, Americana Color e Analog Film saíram.
+
+Compra única, sem assinatura. Suas fotos e suas LUTs ficam só no seu iPhone.

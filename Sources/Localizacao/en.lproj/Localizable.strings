@@ -19,6 +19,18 @@
 "recipes_title" = "Recipes";
 "close" = "Close";
 "recipes_live_note" = "Thumbnails are a live camera preview.";
+"lut_import" = "Import LUT (.cube)";
+"lut_importing" = "Importing…";
+"lut_hint" = "Works with photo LUTs (Rec.709/sRGB) and with F-Log or F-Log2 LUTs, with approximate results.";
+"lut_fuji_link" = "LUTs on the Fujifilm website";
+"lut_fuji_hint" = "Download the GFX ETERNA 55 pack, open the .zip in the Files app and import the 33-grid F-Log2 LUTs. I See Life is not affiliated with Fujifilm.";
+"lut_error_title" = "Couldn't import";
+"lut_error_invalid" = "This file is not a valid 3D .cube LUT.";
+"lut_error_size" = "This file is larger than 20 MB.";
+"lut_error_log" = "This LUT is for a log video format the app can't convert. Use the Rec.709, F-Log or F-Log2 version.";
+"lut_delete_title" = "Delete this LUT?";
+"lut_delete" = "Delete";
+"cancel" = "Cancel";
 
 /* Pro Mode panel (screen 04, epic 8.2) */
 "pro_iso" = "ISO";
